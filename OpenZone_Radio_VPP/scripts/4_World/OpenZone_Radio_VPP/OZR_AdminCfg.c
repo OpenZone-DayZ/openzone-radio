@@ -108,3 +108,44 @@ class OZR_ProfilesApplier : OZ_AdminCfgApplier
         return true;
     }
 }
+
+// Власні налаштування рації (OZ_Radio_Settings.json): перемикач бункерного шипу на
+// сторінці рації і сирий текст на Ядро › Файли конфігів.
+class OZR_SettingsApplier : OZ_AdminCfgApplier
+{
+    override bool Apply(string json)
+    {
+        // Корінь створює СКРИПТ (new): ключ, якого в тексті немає, лишає
+        // ініціалізатор поля, а не нуль (шапка OZR_Settings). Тож текст без
+        // BunkerStatic -- це вимкнений шип, як і на старті.
+        OZR_Settings tmp = new OZR_Settings();
+        string err;
+        if (!JsonFileLoader<OZR_Settings>.LoadData(json, tmp, err))
+        {
+            OZR_Log.Warn("admin: RadioSettings rejected: " + err);
+            return false;
+        }
+
+        // Версія -- поточна: інакше наступний старт «мігрував» би щойно
+        // записаний файл і переписав би його ще раз.
+        tmp.Version = tmp.LatestVersion();
+        OZR_ConfigLoader<OZR_Settings>.Save(OZR_Const.SETTINGS, "Radio", tmp);
+
+        // Перечитати так само, як старт і «Перечитати всі модулі»
+        // (OZR_Facts.Reload): одна дорога від файлу до живих налаштувань.
+        OZR_Settings.ServerLoad();
+#ifdef OpenZone_Radio_PDA
+        // Один вимикач діагностики на родину: зі склейкою КПК рівень задає ядро.
+        OZR_Log.SetDebug(OZ_Log.IsDebug());
+#endif
+
+        // Пакет ядра клієнт отримує на вході й далі не питає: без розсилки
+        // нове значення дійшло б до онлайну лише після перезаходу.
+        OZR_EtherServer.Broadcast();
+
+        OZR_Settings st = OZR_Settings.Get();
+        if (st)
+            OZR_Log.Info("admin: radio settings applied, bunker static = " + st.BunkerStatic.ToString());
+        return true;
+    }
+}

@@ -1,6 +1,6 @@
 profiles: RadioProfiles.dc.html -> OpenZone_Radio_VPP/gui/layouts/ozr_vpp_pane.layout
 design size 1360 x 812, measured again one, two and three steps of 240 x 160 larger
-widgets: 97; 0 of them the browser re-flows as the page grows (the rule keeps them as designed)
+widgets: 112; 0 of them the browser re-flows as the page grows (the rule keeps them as designed)
 
 FILES
   OpenZone_Radio_VPP/gui/layouts/ozr_vpp_pane.layout
@@ -37,6 +37,11 @@ NAMED WIDGETS OF THE PAGE (FindAnyWidget)
   RadF_Fit1  TextWidget (filled by script)
   OzrDot2  ImageWidget (the sign ✓: icon check)
   RadF_Fit2  TextWidget (filled by script)
+  OzrLegSet  Frame (parts: OzrLegSetBar)
+  OzrLegSetText  TextWidget (a caption: recolour only)
+  BtnOzrBunker  ButtonWidget (parts: BtnOzrBunkerEdge, BtnOzrBunkerBg)
+  OzrBunkerBox  ButtonWidget (a checkbox; parts: OzrBunkerBoxEdge, OzrBunkerBoxBg); its mark is OzrBunkerBoxMark: show it when on
+  BtnOzrBunkerText  TextWidget (a caption: recolour only)
   BtnRadDel  ButtonWidget (parts: BtnRadDelEdge, BtnRadDelBg)
 
 ROW TEMPLATES
@@ -48,5 +53,5 @@ ROW TEMPLATES
 
 CSS THE ENGINE HAS NO ANSWER FOR
   border style dashed (drawn solid)  x1
-  border-radius  x15
+  border-radius  x17
   letter-spacing 0.5px (no tracked face for Fira Sans 600)  x1

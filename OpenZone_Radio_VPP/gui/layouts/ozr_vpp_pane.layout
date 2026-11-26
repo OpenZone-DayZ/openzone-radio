@@ -1364,15 +1364,240 @@ FrameWidgetClass OzrPane {
     }
    }
   }
-  ButtonWidgetClass BtnRadDel {
+  PanelWidgetClass rp43 {
    visible 1
-   position 544 614
-   size 153 36
+   ignorepointer 1
+   color 0.235 0.235 0.228 1
+   position 544 621
+   size 792 110
    hexactpos 1
    vexactpos 1
    hexactsize 1
    vexactsize 1
    priority 11
+   userID 68608
+   style rover_sim_colorable
+   {
+    PanelWidgetClass rp44 {
+     visible 1
+     ignorepointer 1
+     color 0.074 0.074 0.071 1
+     position 1 1
+     size 790 108
+     hexactpos 1
+     vexactpos 1
+     hexactsize 1
+     vexactsize 1
+     priority 1
+     userID 68608
+     style rover_sim_colorable
+    }
+    ButtonWidgetClass BtnOzrBunker {
+     visible 1
+     position 17 16
+     size 259 38
+     hexactpos 1
+     vexactpos 1
+     hexactsize 1
+     vexactsize 1
+     priority 2
+     text ""
+     style Empty
+     {
+      PanelWidgetClass BtnOzrBunkerEdge {
+       visible 1
+       ignorepointer 1
+       color 0.235 0.235 0.228 1
+       position 0 0
+       size 259 38
+       hexactpos 1
+       vexactpos 1
+       hexactsize 1
+       vexactsize 1
+       priority 1
+       style rover_sim_colorable
+      }
+      PanelWidgetClass BtnOzrBunkerBg {
+       visible 1
+       ignorepointer 1
+       color 0.118 0.118 0.114 1
+       position 1 1
+       size 257 36
+       hexactpos 1
+       vexactpos 1
+       hexactsize 1
+       vexactsize 1
+       priority 2
+       style rover_sim_colorable
+      }
+      ButtonWidgetClass OzrBunkerBox {
+       visible 1
+       position 17 11
+       size 16 16
+       hexactpos 1
+       vexactpos 1
+       hexactsize 1
+       vexactsize 1
+       priority 3
+       text ""
+       style Empty
+       {
+        PanelWidgetClass OzrBunkerBoxEdge {
+         visible 1
+         ignorepointer 1
+         color 0.361 0.353 0.345 1
+         position 0 0
+         size 16 16
+         hexactpos 1
+         vexactpos 1
+         hexactsize 1
+         vexactsize 1
+         priority 1
+         style rover_sim_colorable
+        }
+        PanelWidgetClass OzrBunkerBoxBg {
+         visible 1
+         ignorepointer 1
+         color 0.028 0.028 0.028 1
+         position 1 1
+         size 14 14
+         hexactpos 1
+         vexactpos 1
+         hexactsize 1
+         vexactsize 1
+         priority 2
+         style rover_sim_colorable
+        }
+        ImageWidgetClass OzrBunkerBoxMark {
+         visible 0
+         ignorepointer 1
+         color 0.078 0.039 0.008 1
+         position 2 2
+         size 12 12
+         hexactpos 1
+         vexactpos 1
+         hexactsize 1
+         vexactsize 1
+         priority 3
+         image0 "set:ozv_ui image:check"
+         mode blend
+         "src alpha" 1
+        }
+       }
+      }
+      TextWidgetClass BtnOzrBunkerText {
+       visible 1
+       ignorepointer 1
+       color 0.878 0.875 0.855 1
+       position 45 11
+       size 197 17
+       hexactpos 1
+       vexactpos 1
+       hexactsize 1
+       vexactsize 1
+       priority 4
+       text "#STR_OZR_VPP_BUNKER"
+       font "OpenZone_VPP/gui/fonts/ozv_sans28"
+       "exact text" 1
+       "exact text size" 15
+       "text halign" left
+       "text valign" center
+      }
+     }
+    }
+    TextWidgetClass rp45 {
+     visible 1
+     ignorepointer 1
+     color 0.878 0.875 0.855 1
+     position 17 64
+     size 758 18
+     hexactpos 1
+     vexactpos 1
+     hexactsize 1
+     vexactsize 1
+     priority 3
+     userID 68608
+     text "#STR_OZR_VPP_BUNKER_NOTE"
+     font "OpenZone_VPP/gui/fonts/ozv_sans28"
+     "exact text" 1
+     "exact text size" 16
+     "text halign" left
+     "text valign" center
+    }
+    TextWidgetClass rp46 {
+     visible 1
+     ignorepointer 1
+     color 0.627 0.624 0.6 1
+     position 17 84
+     size 758 17
+     hexactpos 1
+     vexactpos 1
+     hexactsize 1
+     vexactsize 1
+     priority 4
+     userID 68608
+     text "#STR_OZR_VPP_BUNKER_HOW"
+     font "OpenZone_VPP/gui/fonts/ozv_sans28"
+     "exact text" 1
+     "exact text size" 15
+     "text halign" left
+     "text valign" center
+    }
+   }
+  }
+  FrameWidgetClass OzrLegSet {
+   visible 1
+   ignorepointer 1
+   position 561 614
+   size 114 15
+   hexactpos 1
+   vexactpos 1
+   hexactsize 1
+   vexactsize 1
+   priority 12
+   {
+    PanelWidgetClass OzrLegSetBar {
+     visible 1
+     ignorepointer 1
+     color 0.074 0.074 0.071 1
+     position 0 7
+     size 114 8
+     hexactpos 1
+     vexactpos 1
+     hexactsize 1
+     vexactsize 1
+     priority 1
+     style rover_sim_colorable
+    }
+    TextWidgetClass OzrLegSetText {
+     visible 1
+     ignorepointer 1
+     color 0.627 0.624 0.6 1
+     position 6 0
+     size 102 15
+     hexactpos 1
+     vexactpos 1
+     hexactsize 1
+     vexactsize 1
+     priority 2
+     text "#STR_OZR_VPP_G_SETTINGS"
+     font "OpenZone_VPP/gui/fonts/ozv_condt28"
+     "exact text" 1
+     "exact text size" 15
+     "text halign" left
+     "text valign" center
+    }
+   }
+  }
+  ButtonWidgetClass BtnRadDel {
+   visible 1
+   position 544 745
+   size 153 36
+   hexactpos 1
+   vexactpos 1
+   hexactsize 1
+   vexactsize 1
+   priority 13
    text ""
    style Empty
    {
@@ -1402,7 +1627,7 @@ FrameWidgetClass OzrPane {
      priority 2
      style rover_sim_colorable
     }
-    TextWidgetClass rp43 {
+    TextWidgetClass rp47 {
      visible 1
      ignorepointer 1
      color 0.878 0.322 0.29 1

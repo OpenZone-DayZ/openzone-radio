@@ -64,6 +64,8 @@ modded class OZ_VppAdminMenu
     static const float OZR_LEG_PAD   = 6;
     static const float OZR_LEG_BAR_H = 8;
     static const float OZR_LEG_H     = 15;
+    // A switch's room right of its caption (the core's BtnSpOn keeps the same).
+    static const float OZR_SWITCH_PAD = 17;
 
     // The list shows this many profiles; the journal says when the file holds more.
     static const int OZR_ROWS_MAX = 200;
@@ -89,6 +91,10 @@ modded class OZ_VppAdminMenu
     private bool m_OzrFill;
     // What is fitted to its words waits for the page to be on screen: frames left to try.
     private int  m_OzrFitTries;
+    // The radio's own settings (OZ_Radio_Settings.json) as the server last sent them;
+    // null until they come. The page edits one field of it, the bunker static, and
+    // sends the whole file back.
+    private ref OZR_Settings m_OzrSettings;
 
     override void OnCreate(Widget RootW)
     {
@@ -100,6 +106,7 @@ modded class OZ_VppAdminMenu
         m_OzrDraft = false;
         m_OzrFill = false;
         m_OzrFitTries = 0;
+        m_OzrSettings = null;
 
         m_OzrPane = OZ_VppFlex.Create("OpenZone_Radio_VPP/gui/layouts/ozr_vpp_pane.layout", M_SUB_WIDGET, "OzrPane");
         if (!m_OzrPane)
@@ -119,6 +126,7 @@ modded class OZ_VppAdminMenu
             OZR_Log.Error("radio vpp page: the list has no OzrListRows");
 
         OzrPaintCard();
+        OzrPaintBunker();
     }
 
     override void OnPaneShown(string id)
@@ -130,7 +138,10 @@ modded class OZ_VppAdminMenu
         // The admin's unsaved work stays on the page; otherwise the server's file.
         if (!OzrUnsaved())
             AskCfg(OZR_VppModule.CFG_PROFILES);
+        // The settings have no draft: the switch shows the server's file, always.
+        AskCfg(OZR_VppModule.CFG_SETTINGS);
         OzrPaintCard();
+        OzrPaintBunker();
         m_OzrFitTries = 30;
     }
 
@@ -140,6 +151,8 @@ modded class OZ_VppAdminMenu
     {
         if (name == OZR_VppModule.CFG_PROFILES)
             OzrOnProfilesText(body);
+        if (name == OZR_VppModule.CFG_SETTINGS)
+            OzrOnSettingsText(body);
         super.OnCfgText(name, body);
     }
 
@@ -147,7 +160,10 @@ modded class OZ_VppAdminMenu
     {
         super.OnCfgApplied();
         if (CurrentPane() == OZR_PAGE)
+        {
             AskCfg(OZR_VppModule.CFG_PROFILES);
+            AskCfg(OZR_VppModule.CFG_SETTINGS);
+        }
     }
 
     // The confirm strip's "yes" (design 3.4). The radio's actions start with "ozr:".
@@ -172,6 +188,16 @@ modded class OZ_VppAdminMenu
         if (action == "ozr:reload")
         {
             OzrReloadNow();
+            return;
+        }
+        if (action == "ozr:bunker:1")
+        {
+            OzrBunkerNow(true);
+            return;
+        }
+        if (action == "ozr:bunker:0")
+        {
+            OzrBunkerNow(false);
             return;
         }
         if (action.IndexOf("ozr:del:") == 0)
@@ -210,6 +236,10 @@ modded class OZ_VppAdminMenu
             done = false;
         if (!OzrFitLegend("OzrLegCheck"))
             done = false;
+        if (!OzrFitLegend("OzrLegSet"))
+            done = false;
+        if (!OzrFitSwitch("BtnOzrBunker"))
+            done = false;
         if (!OzrFlowWarn())
             done = false;
 
@@ -234,6 +264,41 @@ modded class OZ_VppAdminMenu
 
         float s = UnitScale();
         bar.SetSize(tw + 2 * OZR_LEG_PAD * s, OZR_LEG_BAR_H * s);
+        t.SetSize(tw + 2, OZR_LEG_H * s);
+        return true;
+    }
+
+    // A switch (a tick box and its caption on one button) as wide as its words: the
+    // button, its frame (<name>Edge) and its ground (<name>Bg) end OZR_SWITCH_PAD after
+    // the caption (<name>Text). False: the words do not measure yet.
+    private bool OzrFitSwitch(string name)
+    {
+        if (!m_OzrPane)
+            return true;
+        Widget btn = m_OzrPane.FindAnyWidget(name);
+        TextWidget t = TextWidget.Cast(m_OzrPane.FindAnyWidget(name + "Text"));
+        if (!btn || !t)
+            return true;
+
+        int tw = OZ_VppFlex.TextWidth(t);
+        if (tw <= 0)
+            return false;
+
+        float s = UnitScale();
+        float x;
+        float y;
+        float w;
+        float h;
+        t.GetPos(x, y);
+        btn.GetSize(w, h);
+        w = x + tw + OZR_SWITCH_PAD * s;
+        btn.SetSize(w, h);
+        Widget edge = m_OzrPane.FindAnyWidget(name + "Edge");
+        if (edge)
+            edge.SetSize(w, h);
+        Widget bg = m_OzrPane.FindAnyWidget(name + "Bg");
+        if (bg)
+            bg.SetSize(w - 2 * s, h - 2 * s);
         t.SetSize(tw + 2, OZR_LEG_H * s);
         return true;
     }
@@ -1074,6 +1139,91 @@ modded class OZ_VppAdminMenu
         AskCfg(OZR_VppModule.CFG_PROFILES);
     }
 
+    // ------------------------------------------------------------ налаштування
+
+    // The server's OZ_Radio_Settings.json. The root is made here (new): a key the
+    // text lacks keeps its initialiser -- a file without BunkerStatic reads as off,
+    // as the server reads it.
+    private void OzrOnSettingsText(string body)
+    {
+        OZR_Settings got = new OZR_Settings();
+        string err;
+        if (body == "" || !JsonFileLoader<OZR_Settings>.LoadData(body, got, err))
+        {
+            OZR_Log.Warn("radio vpp page: the settings file did not read: " + err);
+            m_OzrSettings = null;
+            OzrPaintBunker();
+            return;
+        }
+        m_OzrSettings = got;
+        OzrPaintBunker();
+    }
+
+    // The switch, as the last settings file said: ticked and bright while the bunker
+    // static is on, empty and muted while it is off, empty and faint until the file
+    // has come (the core's SpPaintSwitch, the same three states).
+    private void OzrPaintBunker()
+    {
+        bool known = false;
+        bool on = false;
+        if (m_OzrSettings)
+        {
+            known = true;
+            on = m_OzrSettings.BunkerStatic;
+        }
+
+        int ink = ARGB(255, 92, 90, 88);
+        if (known)
+            ink = ARGB(255, 160, 159, 153);
+        if (on)
+            ink = ARGB(255, 224, 223, 218);
+        if (m_OzrPane)
+        {
+            Widget t = m_OzrPane.FindAnyWidget("BtnOzrBunkerText");
+            if (t)
+                t.SetColor(ink);
+        }
+        CorePaintTick("OzrBunkerBox", on);
+    }
+
+    // Switching the bunker static asks first: it changes what every radio near every
+    // player sounds like (OnConfirmed "ozr:bunker:").
+    private void OzrAskBunker()
+    {
+        if (!m_OzrSettings)
+        {
+            AskCfg(OZR_VppModule.CFG_SETTINGS);
+            return;
+        }
+        if (m_OzrSettings.BunkerStatic)
+            Confirm("#STR_OZR_VPP_BUNKER_OFF_ASK", "#STR_OZR_VPP_BUNKER_YES_OFF", "ozr:bunker:0");
+        else
+            Confirm("#STR_OZR_VPP_BUNKER_ON_ASK", "#STR_OZR_VPP_BUNKER_YES_ON", "ozr:bunker:1");
+    }
+
+    // The strip's "yes": the file as the server sent it with the one field changed.
+    // The switch keeps showing the server's word until the answer reads the file again
+    // (OnCfgApplied); a refusal leaves it as it was.
+    private void OzrBunkerNow(bool on)
+    {
+        if (!m_OzrSettings)
+        {
+            AskCfg(OZR_VppModule.CFG_SETTINGS);
+            return;
+        }
+
+        OZR_Settings send = m_OzrSettings.Copy();
+        send.BunkerStatic = on;
+        string json;
+        string err;
+        if (!JsonFileLoader<OZR_Settings>.MakeData(send, json, err, true))
+        {
+            OZR_Log.Error("radio vpp page: the settings did not serialise: " + err);
+            return;
+        }
+        SendCfg(OZR_VppModule.CFG_SETTINGS, json);
+    }
+
     // ------------------------------------------------------------ шматки
 
     private string OzrTrimmed(string name)
@@ -1167,6 +1317,12 @@ modded class OZ_VppAdminMenu
         if (nm == "BtnRadSave")
         {
             OzrAskSave();
+            return true;
+        }
+        // The switch is the whole caption; its tick box is a button of its own inside it.
+        if (nm == "BtnOzrBunker" || nm == "OzrBunkerBox")
+        {
+            OzrAskBunker();
             return true;
         }
         if (nm == "BtnRadReload")

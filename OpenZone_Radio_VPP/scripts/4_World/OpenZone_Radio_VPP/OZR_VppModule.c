@@ -10,6 +10,10 @@ class OZR_VppModule : CF_ModuleWorld
     // Ім'я конфіга в консолі ядра. Живе тут, бо тут його й реєструють; окремий
     // клас на одну константу й один рядок Declare() був зайвою ланкою.
     static const string CFG_PROFILES = "RadioProfiles";
+    // Власні налаштування рації (OZ_Radio_Settings.json). Сторінка править у
+    // ньому одне поле -- бункерний шип; решту можна правити сирим текстом на
+    // Ядро › Файли конфігів.
+    static const string CFG_SETTINGS = "RadioSettings";
 
     override void OnInit()
     {
@@ -25,5 +29,6 @@ class OZR_VppModule : CF_ModuleWorld
             return;
 
         OZ_AdminCfg.Register(CFG_PROFILES, OZR_Const.PROFILES, new OZR_ProfilesApplier(), "radio");
+        OZ_AdminCfg.Register(CFG_SETTINGS, OZR_Const.SETTINGS, new OZR_SettingsApplier(), "radio");
     }
 }

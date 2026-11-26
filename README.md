@@ -214,6 +214,15 @@ its log rather than leaving the delay to be discovered.
 | `DebugLog` | This mod's own verbose (`Dbg`-level) logging. `false` by default |
 | `Profiler` | The lag debug mode: counts how often this mod's paths fire, one log line a minute, plus a self-check at start. `false` by default, and off costs nothing |
 | `ProfilerRadios` | Test stands only. With `Profiler` on, spawns this many powered vanilla radios on distinct frequencies next to the first player online, to load the engine's voice routing the way a full server does. `0` by default |
+| `BunkerStatic` | The game's loud "bunker" static on a radio tuned to 80.000 MHz. `false` by default: **keeping it off avoids a rare bug** — a radio hissing loudly for everyone around it (five times louder than the ordinary static and heard three times as far) while its owner hears nothing. Also a switch on the radio's page of the admin window |
+
+`BunkerStatic` on plays the static only where a radio really is on 80.000 MHz: on a
+widened air the client works the frequency out from the server's grid rather than from the
+game's own nine-entry table, which put every ninth channel of the grid on "80.0". Until the
+server's word reaches a joining client (the sync packet, some seconds after joining) the
+static stays off. A change from the admin window is sent to everyone online at once, but a
+radio that is already playing keeps its current loop until its next sync — switching it off
+and on, retuning, the push-to-talk — and only then changes over.
 
 `SquelchRange` moves in **steps** — 5, 10, 15, 20, 25 — and the nearest one is
 taken; ask for 13 and you get 15, and the log says so rather than leaving you to

@@ -34,12 +34,18 @@ class OZR_ClientSync
         // порядок, що на сервері в OnMissionStart.
         OZR_Log.SetDebug(w.DebugLog);
 
+        // Бункерний шип -- ДО SetGains: той ставить s_Got, і з цієї миті
+        // OZR_Audio.BunkerStatic відповідає вже за сервером. Рації, що вже
+        // грають шип, переглянуть його на своїй наступній синхронізації
+        // (ванільний OnVariablesSynchronized), а не в цю мить.
+        OZR_Audio.SetBunkerStatic(w.BunkerStatic);
         OZR_Audio.SetGains(w.Squelch, w.Mirror, w.Range, w.Cargo);
 
         string got = "audio: squelch x" + w.Squelch.ToString();
         got += " within " + OZR_Audio.SquelchRung().ToString() + " m";
         got += ", mirror ptt onto the voice key = " + w.Mirror.ToString();
         got += ", ptt from cargo = " + w.Cargo.ToString();
+        got += ", bunker static = " + w.BunkerStatic.ToString();
         // Рівень діагностики -- у ТОМУ САМОМУ рядку: без нього «чому в лозі
         // немає squelch» не має відповіді, яку видно.
         got += ", debug log = " + w.DebugLog.ToString();

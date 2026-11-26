@@ -45,6 +45,11 @@ class OZR_Audio
     // тоді, коли натискання щось відкриє.
     private static bool s_PttFromCargo = false;
 
+    // Бункерний шип (OZR_Settings.BunkerStatic). Вимкнений, доки сервер ПРЯМО
+    // не сказав «так»: у вікні після входу (пакет ядра приходить за 6-10 с)
+    // рації навколо вже звучать, і саме там шип і вмикався не до місця.
+    private static bool s_BunkerStatic = false;
+
     static float SquelchGain()
     {
         return s_SquelchGain;
@@ -68,6 +73,20 @@ class OZR_Audio
     static bool PttFromCargo()
     {
         return s_PttFromCargo;
+    }
+
+    // Чи дозволено бункерний шип. Двічі «так»: сервер уже сказав своє (s_Got)
+    // і сказав саме «увімкнено».
+    static bool BunkerStatic()
+    {
+        return s_Got && s_BunkerStatic;
+    }
+
+    // Окремо від SetGains: значення приходить тим самим пакетом, але про
+    // гучність сплеску воно нічого не знає.
+    static void SetBunkerStatic(bool on)
+    {
+        s_BunkerStatic = on;
     }
 
     static void SetGains(float squelch, bool mirror, int range, bool cargo)

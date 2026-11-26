@@ -149,6 +149,7 @@ class OZR_EtherServer
             w.Mirror  = st.MirrorPtt;
             w.Range   = st.SquelchRange;
             w.Cargo   = st.PttFromCargo;
+            w.BunkerStatic = st.BunkerStatic;
         }
         w.DebugLog = OZR_Log.IsDebug();
 
