@@ -57,7 +57,9 @@ the full set; the tags each item carries:
 |---|---|
 | OZ_Radio (3794105144) | Mod, Server, Equipment, Mechanics, Sound |
 | OZ_Radio_PDA (3798437416) | Mod, Equipment, Mechanics |
-| OZ_Radio_VPP (3798437535) | Mod, Mechanics |
+
+Until 2026-12-02 the radio's page in VPP was an item of its own, OZ_Radio_VPP (3798437535);
+it is part of OZ_Radio now.
 
 The procedure and its reasons are written out in `openzone-radio/docs/publishing.md`.
 
