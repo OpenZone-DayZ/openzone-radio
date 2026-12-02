@@ -82,13 +82,16 @@ radio key carries both inputs and the plain voice key carries only one.
 
 ## The three parts
 
-The repository builds **three separate mods**, and this matters when you install:
+The repository builds **two separate mods**, and this matters when you install:
 
 | Mod | Requires | Install it when |
 |---|---|---|
 | **[`@OpenZone_Radio`](https://steamcommunity.com/sharedfiles/filedetails/?id=3794105144)** | Community Framework, OpenZone Core | Always. This is the radio. |
 | [`@OpenZone_Radio_PDA`](https://steamcommunity.com/sharedfiles/filedetails/?id=3798437416) | + OpenZone Core, OpenZone PDA | You run the OpenZone PDA and want the radio as a board in a device bay |
-| [`@OpenZone_Radio_VPP`](https://steamcommunity.com/sharedfiles/filedetails/?id=3798437535) | + OpenZone Core, OpenZone VPP, VPPAdminTools | You want the admin tab for editing profiles in game |
+
+The admin page for editing profiles in game comes with `@OpenZone_Radio` itself: it sits
+in the OpenZone window of VPP Admin Tools and compiles only where VPP is loaded (until
+2026-12-02 it was the separate [`@OpenZone_Radio_VPP`](https://steamcommunity.com/sharedfiles/filedetails/?id=3798437535)).
 
 **The six handhelds have models of their own** since 2026-09-25, contributed by Crystal:
 one invented brand, OZ-COM, with a model name printed on each case (Sheptun 250 m, Bazar
@@ -105,9 +108,9 @@ loop and a throttle next to the core's envelope the glue mods already used. The 
 rides the core's sync packet, and tuning and push-to-talk go through the core's service
 pair, so the core is a hard dependency here as everywhere else in the series.
 
-The other two are glue. They declare their dependencies **hard**, which in DayZ means a
-blocking window before the game loads rather than a silent skip — so install a glue mod
-only together with what it glues to.
+The other one, `@OpenZone_Radio_PDA`, is glue. It declares its dependencies **hard**, which
+in DayZ means a blocking window before the game loads rather than a silent skip — so
+install it only together with what it glues to.
 
 ## Requirements
 

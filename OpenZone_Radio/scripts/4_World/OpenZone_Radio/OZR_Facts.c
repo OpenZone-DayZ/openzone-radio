@@ -18,9 +18,9 @@ class OZR_Facts : OZ_AdminFactsProvider
         card.Id = "radio";
         card.Name = "#STR_OZR_VPP_MOD";
 
-        // Pages in the window come with this repository's VPP glue.
+        // The pages in the window compile where VPP is loaded (scripts/5_Mission/VPP).
         card.Pages = 0;
-#ifdef OpenZone_Radio_VPP
+#ifdef AVPPAdminTools
         card.Pages = 1;
 #endif
 

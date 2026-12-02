@@ -5,7 +5,10 @@
 //
 // WHAT IT IS NOT. The PDA board. The radio as a MODULE in a device bay lives
 // in @OpenZone_Radio_PDA, a separate pbo in this same repository, and that one
-// does require the PDA. The admin tab is the same story: @OpenZone_Radio_VPP.
+// does require the PDA. The admin page in VPP Admin Tools is NOT a pbo of its own
+// (since 2026-12-02; before, @OpenZone_Radio_VPP): it lives here, in
+// scripts/4_World/VPP and scripts/5_Mission/VPP, and compiles only where VPP is
+// loaded (#ifdef AVPPAdminTools), with nothing below naming VPP.
 //
 // IT RUNS ON THE CORE (2026-09-20; the series' note
 // docs/specs/2026-09-20-radio-on-core-transport-design.md). Until then this
@@ -26,9 +29,10 @@ class CfgPatches
         // Hard dependencies, and hard means a blocking window before the game
         // loads rather than a silent skip. The core is one of them since
         // 2026-09-20 (see the header). What knows about the PDA lives in
-        // @OpenZone_Radio_PDA and what knows about VPP in @OpenZone_Radio_VPP:
-        // separate pbos of this repository that require both sides hard and
-        // are installed only when both run.
+        // @OpenZone_Radio_PDA, a separate pbo of this repository that requires
+        // both sides hard and is installed only when both run. What knows
+        // about VPP lives in this pbo under #ifdef AVPPAdminTools and requires
+        // nothing (see the header).
         //
         // CF stays: the module is a CF_ModuleWorld, and the core's envelope
         // rides CF's RPCManager.

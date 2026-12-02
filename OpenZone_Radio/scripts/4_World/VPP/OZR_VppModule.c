@@ -4,6 +4,8 @@
 // СЕРВЕРІ й після того, як рація свої профілі прочитала. Вкладка на клієнті
 // про це не знає й знати не мусить: вона лише просить конфіг на ім'я.
 
+#ifdef AVPPAdminTools
+
 [CF_RegisterModule(OZR_VppModule)]
 class OZR_VppModule : CF_ModuleWorld
 {
@@ -32,3 +34,5 @@ class OZR_VppModule : CF_ModuleWorld
         OZ_AdminCfg.Register(CFG_SETTINGS, OZR_Const.SETTINGS, new OZR_SettingsApplier(), "radio");
     }
 }
+
+#endif

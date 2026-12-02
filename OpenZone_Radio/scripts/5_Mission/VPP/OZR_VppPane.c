@@ -8,8 +8,10 @@
 // ui/css2layout/ozr_vpp_pane.txt; the list is rows made from the template
 // ozr_vpp_profile_row.layout.
 //
-// Гарди: NO_GUI -- сервер компілює Mission без UI; AVPPAdminTools і OpenZone_VPP --
-// імена класів CfgMods (їх авто-дефайнить рушій).
+// Гарди: NO_GUI -- сервер компілює Mission без UI; AVPPAdminTools -- ім'я класу CfgMods
+// самого VPP, яке рушій визначає, коли VPP завантажено: без VPP цей файл не
+// компілюється зовсім. Живе в самій рації з 2026-12-02 (до того -- склейка
+// OpenZone_Radio_VPP).
 //
 // ЧОМУ ЦЕ НЕ РЕДАКТОР JSON. Ефір НЕ задається окремо -- він ВИВОДИТЬСЯ з цих самих
 // профілів (OZR_Ether.Derive): низ -- найнижча межа, верх -- найвища, крок --
@@ -44,7 +46,6 @@
 // OnCreate (dayz-modding enforce-script.md, field initialisers).
 
 #ifdef AVPPAdminTools
-#ifdef OpenZone_VPP
 #ifndef NO_GUI
 
 modded class OZ_VppAdminMenu
@@ -108,7 +109,7 @@ modded class OZ_VppAdminMenu
         m_OzrFitTries = 0;
         m_OzrSettings = null;
 
-        m_OzrPane = OZ_VppFlex.Create("OpenZone_Radio_VPP/gui/layouts/ozr_vpp_pane.layout", M_SUB_WIDGET, "OzrPane");
+        m_OzrPane = OZ_VppFlex.Create("OpenZone_Radio/gui/layouts/ozr_vpp_pane.layout", M_SUB_WIDGET, "OzrPane");
         if (!m_OzrPane)
         {
             OZR_Log.Error("radio vpp page: layout failed to load");
@@ -121,7 +122,7 @@ modded class OZ_VppAdminMenu
 
         Widget host = m_OzrPane.FindAnyWidget("OzrListRows");
         if (host)
-            m_OzrRows = new OZ_VppFlexRows(m_Flex, host, "OpenZone_Radio_VPP/gui/layouts/ozr_vpp_profile_row.layout", "OZR_VppProfileRow", OZR_ROW_W, OZR_ROW_H);
+            m_OzrRows = new OZ_VppFlexRows(m_Flex, host, "OpenZone_Radio/gui/layouts/ozr_vpp_profile_row.layout", "OZR_VppProfileRow", OZR_ROW_W, OZR_ROW_H);
         else
             OZR_Log.Error("radio vpp page: the list has no OzrListRows");
 
@@ -1351,6 +1352,5 @@ modded class OZ_VppAdminMenu
     }
 }
 
-#endif
 #endif
 #endif

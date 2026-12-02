@@ -2,7 +2,6 @@
 // design docs/specs/2026-11-13-openzone-vpp-class-search-design.md in the series' docs).
 
 #ifdef AVPPAdminTools
-#ifdef OpenZone_VPP
 #ifndef NO_GUI
 
 modded class OZ_VppAdminMenu
@@ -15,6 +14,5 @@ modded class OZ_VppAdminMenu
     }
 }
 
-#endif
 #endif
 #endif

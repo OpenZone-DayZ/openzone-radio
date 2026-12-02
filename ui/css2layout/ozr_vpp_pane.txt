@@ -1,10 +1,10 @@
-profiles: RadioProfiles.dc.html -> OpenZone_Radio_VPP/gui/layouts/ozr_vpp_pane.layout
+profiles: RadioProfiles.dc.html -> OpenZone_Radio/gui/layouts/ozr_vpp_pane.layout
 design size 1360 x 812, measured again one, two and three steps of 240 x 160 larger
 widgets: 112; 0 of them the browser re-flows as the page grows (the rule keeps them as designed)
 
 FILES
-  OpenZone_Radio_VPP/gui/layouts/ozr_vpp_pane.layout
-  OpenZone_Radio_VPP/gui/layouts/ozr_vpp_profile_row.layout
+  OpenZone_Radio/gui/layouts/ozr_vpp_pane.layout
+  OpenZone_Radio/gui/layouts/ozr_vpp_profile_row.layout
 
 NAMED WIDGETS OF THE PAGE (FindAnyWidget)
   BtnRadNew  ButtonWidget (parts: BtnRadNewEdge, BtnRadNewBg)

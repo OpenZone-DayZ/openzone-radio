@@ -15,7 +15,6 @@ native/build/
 # would take the Workshop item id with it. They live in packaging/ now.
 @OpenZone_Radio/
 @OpenZone_Radio_PDA/
-@OpenZone_Radio_VPP/
 *.pbo
 *.bisign
 *.log

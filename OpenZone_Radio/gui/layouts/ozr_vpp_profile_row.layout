@@ -50,7 +50,7 @@ ButtonWidgetClass OZR_VppProfileRow {
    vexactsize 1
    priority 3
    text ""
-   font "OpenZone_VPP/gui/fonts/ozv_sansm28"
+   font "OpenZone_Core/gui/fonts/ozv_sansm28"
    "exact text" 1
    "exact text size" 16
    "text halign" left
@@ -68,7 +68,7 @@ ButtonWidgetClass OZR_VppProfileRow {
    vexactsize 1
    priority 4
    text ""
-   font "OpenZone_VPP/gui/fonts/ozv_sans28"
+   font "OpenZone_Core/gui/fonts/ozv_sans28"
    "exact text" 1
    "exact text size" 15
    "text halign" left
@@ -86,7 +86,7 @@ ButtonWidgetClass OZR_VppProfileRow {
    vexactsize 1
    priority 5
    text ""
-   font "OpenZone_VPP/gui/fonts/ozv_sans28"
+   font "OpenZone_Core/gui/fonts/ozv_sans28"
    "exact text" 1
    "exact text size" 14
    "text halign" right

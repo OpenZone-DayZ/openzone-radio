@@ -63,7 +63,7 @@ FrameWidgetClass OzrPane {
      priority 2
      userID 68608
      text "#STR_OZR_VPP_PAGE_PROFILES"
-     font "OpenZone_VPP/gui/fonts/ozv_cond44"
+     font "OpenZone_Core/gui/fonts/ozv_cond44"
      "exact text" 1
      "exact text size" 27
      "text halign" left
@@ -82,7 +82,7 @@ FrameWidgetClass OzrPane {
      priority 3
      userID 68608
      text "#STR_OZR_VPP_SUB"
-     font "OpenZone_VPP/gui/fonts/ozv_sans28"
+     font "OpenZone_Core/gui/fonts/ozv_sans28"
      "exact text" 1
      "exact text size" 14
      "text halign" left
@@ -139,7 +139,7 @@ FrameWidgetClass OzrPane {
        vexactsize 1
        priority 3
        text "#STR_OZR_VPP_NEW"
-       font "OpenZone_VPP/gui/fonts/ozv_sans28"
+       font "OpenZone_Core/gui/fonts/ozv_sans28"
        "exact text" 1
        "exact text size" 15
        "text halign" center
@@ -198,7 +198,7 @@ FrameWidgetClass OzrPane {
        vexactsize 1
        priority 3
        text "#STR_OZR_VPP_RELOAD"
-       font "OpenZone_VPP/gui/fonts/ozv_sans28"
+       font "OpenZone_Core/gui/fonts/ozv_sans28"
        "exact text" 1
        "exact text size" 15
        "text halign" center
@@ -257,7 +257,7 @@ FrameWidgetClass OzrPane {
        vexactsize 1
        priority 3
        text "#STR_OZR_VPP_CHECK"
-       font "OpenZone_VPP/gui/fonts/ozv_sans28"
+       font "OpenZone_Core/gui/fonts/ozv_sans28"
        "exact text" 1
        "exact text size" 15
        "text halign" center
@@ -303,7 +303,7 @@ FrameWidgetClass OzrPane {
        vexactsize 1
        priority 2
        text "#STR_OZR_VPP_SAVE_ALL"
-       font "OpenZone_VPP/gui/fonts/ozv_sansb28"
+       font "OpenZone_Core/gui/fonts/ozv_sansb28"
        "exact text" 1
        "exact text size" 16
        "text halign" center
@@ -351,7 +351,7 @@ FrameWidgetClass OzrPane {
      vexactsize 1
      priority 2
      text "#STR_OZR_VPP_COL_CLASS"
-     font "OpenZone_VPP/gui/fonts/ozv_condt28"
+     font "OpenZone_Core/gui/fonts/ozv_condt28"
      "exact text" 1
      "exact text size" 14
      "text halign" left
@@ -369,7 +369,7 @@ FrameWidgetClass OzrPane {
      vexactsize 1
      priority 3
      text "#STR_OZR_VPP_COL_BAND"
-     font "OpenZone_VPP/gui/fonts/ozv_condt28"
+     font "OpenZone_Core/gui/fonts/ozv_condt28"
      "exact text" 1
      "exact text size" 14
      "text halign" left
@@ -387,7 +387,7 @@ FrameWidgetClass OzrPane {
      vexactsize 1
      priority 4
      text "#STR_OZR_VPP_COL_RANGE"
-     font "OpenZone_VPP/gui/fonts/ozv_condt28"
+     font "OpenZone_Core/gui/fonts/ozv_condt28"
      "exact text" 1
      "exact text size" 14
      "text halign" right
@@ -451,7 +451,7 @@ FrameWidgetClass OzrPane {
      priority 6
      userID 65728
      text "#STR_OZR_VPP_RANGE_NOTE"
-     font "OpenZone_VPP/gui/fonts/ozv_sans28"
+     font "OpenZone_Core/gui/fonts/ozv_sans28"
      "exact text" 1
      "exact text size" 13
      "text halign" left
@@ -472,7 +472,7 @@ FrameWidgetClass OzrPane {
    priority 4
    userID 68608
    text ""
-   font "OpenZone_VPP/gui/fonts/ozv_cond44"
+   font "OpenZone_Core/gui/fonts/ozv_cond44"
    "exact text" 1
    "exact text size" 25
    "text halign" left
@@ -519,7 +519,7 @@ FrameWidgetClass OzrPane {
      priority 2
      userID 67584
      text "#STR_OZR_VPP_F_CLASS"
-     font "OpenZone_VPP/gui/fonts/ozv_sans28"
+     font "OpenZone_Core/gui/fonts/ozv_sans28"
      "exact text" 1
      "exact text size" 13
      "text halign" left
@@ -578,7 +578,7 @@ FrameWidgetClass OzrPane {
        userID 68608
        text ""
        style Default
-       font "OpenZone_VPP/gui/fonts/ozv_field14"
+       font "OpenZone_Core/gui/fonts/ozv_field14"
        "exact text" 1
       }
      }
@@ -596,7 +596,7 @@ FrameWidgetClass OzrPane {
      priority 4
      userID 66568
      text "#STR_OZR_VPP_F_RANGE"
-     font "OpenZone_VPP/gui/fonts/ozv_sans28"
+     font "OpenZone_Core/gui/fonts/ozv_sans28"
      "exact text" 1
      "exact text size" 13
      "text halign" left
@@ -643,7 +643,7 @@ FrameWidgetClass OzrPane {
        priority 2
        userID 68608
        text ""
-       font "OpenZone_VPP/gui/fonts/ozv_sans28"
+       font "OpenZone_Core/gui/fonts/ozv_sans28"
        "exact text" 1
        "exact text size" 14
        "text halign" left
@@ -664,7 +664,7 @@ FrameWidgetClass OzrPane {
      priority 6
      userID 66568
      text ""
-     font "OpenZone_VPP/gui/fonts/ozv_sans28"
+     font "OpenZone_Core/gui/fonts/ozv_sans28"
      "exact text" 1
      "exact text size" 13
      "text halign" left
@@ -683,7 +683,7 @@ FrameWidgetClass OzrPane {
      priority 7
      userID 66560
      text "#STR_OZR_VPP_F_MIN"
-     font "OpenZone_VPP/gui/fonts/ozv_sans28"
+     font "OpenZone_Core/gui/fonts/ozv_sans28"
      "exact text" 1
      "exact text size" 13
      "text halign" left
@@ -742,7 +742,7 @@ FrameWidgetClass OzrPane {
        userID 68608
        text ""
        style Default
-       font "OpenZone_VPP/gui/fonts/ozv_field14"
+       font "OpenZone_Core/gui/fonts/ozv_field14"
        "exact text" 1
       }
      }
@@ -760,7 +760,7 @@ FrameWidgetClass OzrPane {
      priority 9
      userID 66564
      text "#STR_OZR_VPP_F_MAX"
-     font "OpenZone_VPP/gui/fonts/ozv_sans28"
+     font "OpenZone_Core/gui/fonts/ozv_sans28"
      "exact text" 1
      "exact text size" 13
      "text halign" left
@@ -819,7 +819,7 @@ FrameWidgetClass OzrPane {
        userID 68608
        text ""
        style Default
-       font "OpenZone_VPP/gui/fonts/ozv_field14"
+       font "OpenZone_Core/gui/fonts/ozv_field14"
        "exact text" 1
       }
      }
@@ -837,7 +837,7 @@ FrameWidgetClass OzrPane {
      priority 11
      userID 66568
      text "#STR_OZR_VPP_F_STEP"
-     font "OpenZone_VPP/gui/fonts/ozv_sans28"
+     font "OpenZone_Core/gui/fonts/ozv_sans28"
      "exact text" 1
      "exact text size" 13
      "text halign" left
@@ -896,7 +896,7 @@ FrameWidgetClass OzrPane {
        userID 68608
        text ""
        style Default
-       font "OpenZone_VPP/gui/fonts/ozv_field14"
+       font "OpenZone_Core/gui/fonts/ozv_field14"
        "exact text" 1
       }
      }
@@ -939,7 +939,7 @@ FrameWidgetClass OzrPane {
      vexactsize 1
      priority 2
      text "#STR_OZR_VPP_G_PROFILE"
-     font "OpenZone_VPP/gui/fonts/ozv_condt28"
+     font "OpenZone_Core/gui/fonts/ozv_condt28"
      "exact text" 1
      "exact text size" 15
      "text halign" left
@@ -987,7 +987,7 @@ FrameWidgetClass OzrPane {
      vexactsize 1
      priority 2
      text "#STR_OZR_VPP_ETHER_NOW"
-     font "OpenZone_VPP/gui/fonts/ozv_sans28"
+     font "OpenZone_Core/gui/fonts/ozv_sans28"
      "exact text" 1
      "exact text size" 15
      "text halign" left
@@ -1006,7 +1006,7 @@ FrameWidgetClass OzrPane {
      priority 3
      userID 68608
      text ""
-     font "OpenZone_VPP/gui/fonts/ozv_sans28"
+     font "OpenZone_Core/gui/fonts/ozv_sans28"
      "exact text" 1
      "exact text size" 15
      "text halign" left
@@ -1024,7 +1024,7 @@ FrameWidgetClass OzrPane {
      vexactsize 1
      priority 4
      text "#STR_OZR_VPP_ETHER_NEXT"
-     font "OpenZone_VPP/gui/fonts/ozv_sans28"
+     font "OpenZone_Core/gui/fonts/ozv_sans28"
      "exact text" 1
      "exact text size" 15
      "text halign" left
@@ -1043,7 +1043,7 @@ FrameWidgetClass OzrPane {
      priority 5
      userID 68608
      text ""
-     font "OpenZone_VPP/gui/fonts/ozv_sans28"
+     font "OpenZone_Core/gui/fonts/ozv_sans28"
      "exact text" 1
      "exact text size" 15
      "text halign" left
@@ -1116,7 +1116,7 @@ FrameWidgetClass OzrPane {
        vexactsize 1
        priority 4
        text "#STR_OZR_VPP_RESTART_A"
-       font "OpenZone_VPP/gui/fonts/ozv_sansb28"
+       font "OpenZone_Core/gui/fonts/ozv_sansb28"
        "exact text" 1
        "exact text size" 16
        "text halign" left
@@ -1134,7 +1134,7 @@ FrameWidgetClass OzrPane {
        vexactsize 1
        priority 5
        text "#STR_OZR_VPP_RESTART_B"
-       font "OpenZone_VPP/gui/fonts/ozv_sans28"
+       font "OpenZone_Core/gui/fonts/ozv_sans28"
        "exact text" 1
        "exact text size" 15
        "text halign" left
@@ -1180,7 +1180,7 @@ FrameWidgetClass OzrPane {
      vexactsize 1
      priority 2
      text "#STR_OZR_VPP_G_ETHER"
-     font "OpenZone_VPP/gui/fonts/ozv_condt28"
+     font "OpenZone_Core/gui/fonts/ozv_condt28"
      "exact text" 1
      "exact text size" 15
      "text halign" left
@@ -1244,7 +1244,7 @@ FrameWidgetClass OzrPane {
      priority 3
      userID 68608
      text ""
-     font "OpenZone_VPP/gui/fonts/ozv_sans28"
+     font "OpenZone_Core/gui/fonts/ozv_sans28"
      "exact text" 1
      "exact text size" 15
      "text halign" left
@@ -1278,7 +1278,7 @@ FrameWidgetClass OzrPane {
      priority 5
      userID 68608
      text ""
-     font "OpenZone_VPP/gui/fonts/ozv_sans28"
+     font "OpenZone_Core/gui/fonts/ozv_sans28"
      "exact text" 1
      "exact text size" 15
      "text halign" left
@@ -1312,7 +1312,7 @@ FrameWidgetClass OzrPane {
      priority 7
      userID 68608
      text ""
-     font "OpenZone_VPP/gui/fonts/ozv_sans28"
+     font "OpenZone_Core/gui/fonts/ozv_sans28"
      "exact text" 1
      "exact text size" 15
      "text halign" left
@@ -1356,7 +1356,7 @@ FrameWidgetClass OzrPane {
      vexactsize 1
      priority 2
      text "#STR_OZR_VPP_G_CHECK"
-     font "OpenZone_VPP/gui/fonts/ozv_condt28"
+     font "OpenZone_Core/gui/fonts/ozv_condt28"
      "exact text" 1
      "exact text size" 15
      "text halign" left
@@ -1497,7 +1497,7 @@ FrameWidgetClass OzrPane {
        vexactsize 1
        priority 4
        text "#STR_OZR_VPP_BUNKER"
-       font "OpenZone_VPP/gui/fonts/ozv_sans28"
+       font "OpenZone_Core/gui/fonts/ozv_sans28"
        "exact text" 1
        "exact text size" 15
        "text halign" left
@@ -1518,7 +1518,7 @@ FrameWidgetClass OzrPane {
      priority 3
      userID 68608
      text "#STR_OZR_VPP_BUNKER_NOTE"
-     font "OpenZone_VPP/gui/fonts/ozv_sans28"
+     font "OpenZone_Core/gui/fonts/ozv_sans28"
      "exact text" 1
      "exact text size" 16
      "text halign" left
@@ -1537,7 +1537,7 @@ FrameWidgetClass OzrPane {
      priority 4
      userID 68608
      text "#STR_OZR_VPP_BUNKER_HOW"
-     font "OpenZone_VPP/gui/fonts/ozv_sans28"
+     font "OpenZone_Core/gui/fonts/ozv_sans28"
      "exact text" 1
      "exact text size" 15
      "text halign" left
@@ -1581,7 +1581,7 @@ FrameWidgetClass OzrPane {
      vexactsize 1
      priority 2
      text "#STR_OZR_VPP_G_SETTINGS"
-     font "OpenZone_VPP/gui/fonts/ozv_condt28"
+     font "OpenZone_Core/gui/fonts/ozv_condt28"
      "exact text" 1
      "exact text size" 15
      "text halign" left
@@ -1639,7 +1639,7 @@ FrameWidgetClass OzrPane {
      vexactsize 1
      priority 3
      text "#STR_OZR_VPP_DELETE"
-     font "OpenZone_VPP/gui/fonts/ozv_sans28"
+     font "OpenZone_Core/gui/fonts/ozv_sans28"
      "exact text" 1
      "exact text size" 15
      "text halign" center
