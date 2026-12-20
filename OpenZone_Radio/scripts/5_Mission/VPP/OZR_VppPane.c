@@ -67,6 +67,8 @@ modded class OZ_VppAdminMenu
     static const float OZR_LEG_H     = 15;
     // A switch's room right of its caption (the core's BtnSpOn keeps the same).
     static const float OZR_SWITCH_PAD = 17;
+    // The room between two switches of one row (the mockup's gap: 276 -> 286).
+    static const float OZR_SWITCH_GAP = 10;
 
     // The list shows this many profiles; the journal says when the file holds more.
     static const int OZR_ROWS_MAX = 200;
@@ -93,8 +95,8 @@ modded class OZ_VppAdminMenu
     // What is fitted to its words waits for the page to be on screen: frames left to try.
     private int  m_OzrFitTries;
     // The radio's own settings (OZ_Radio_Settings.json) as the server last sent them;
-    // null until they come. The page edits one field of it, the bunker static, and
-    // sends the whole file back.
+    // null until they come. The page edits two fields of it, the bunker static and the
+    // debug log, one at a time, and sends the whole file back.
     private ref OZR_Settings m_OzrSettings;
 
     override void OnCreate(Widget RootW)
@@ -128,6 +130,7 @@ modded class OZ_VppAdminMenu
 
         OzrPaintCard();
         OzrPaintBunker();
+        OzrPaintDebug();
     }
 
     override void OnPaneShown(string id)
@@ -143,6 +146,7 @@ modded class OZ_VppAdminMenu
         AskCfg(OZR_VppModule.CFG_SETTINGS);
         OzrPaintCard();
         OzrPaintBunker();
+        OzrPaintDebug();
         m_OzrFitTries = 30;
     }
 
@@ -241,6 +245,9 @@ modded class OZ_VppAdminMenu
             done = false;
         if (!OzrFitSwitch("BtnOzrBunker"))
             done = false;
+        // After the first switch: the second starts where the first one ends.
+        if (!OzrFlowDebug())
+            done = false;
         if (!OzrFlowWarn())
             done = false;
 
@@ -302,6 +309,38 @@ modded class OZ_VppAdminMenu
             bg.SetSize(w - 2 * s, h - 2 * s);
         t.SetSize(tw + 2, OZR_LEG_H * s);
         return true;
+    }
+
+    // The debug log's switch stands in the bunker static's row: it starts OZR_SWITCH_GAP
+    // after the first one ends -- a width the first one's words set, so it differs with
+    // the game's language -- and is then as wide as its own words. False: the words do
+    // not measure yet.
+    private bool OzrFlowDebug()
+    {
+        if (!m_OzrPane)
+            return true;
+        Widget first = m_OzrPane.FindAnyWidget("BtnOzrBunker");
+        Widget second = m_OzrPane.FindAnyWidget("BtnOzrDebug");
+        if (!first || !second)
+            return true;
+        // Hidden where the core decides the level (OzrPaintDebug): nothing to place.
+        if (!second.IsVisible())
+            return true;
+
+        float fx;
+        float fy;
+        float fw;
+        float fh;
+        first.GetPos(fx, fy);
+        first.GetSize(fw, fh);
+
+        float sx;
+        float sy;
+        second.GetPos(sx, sy);
+
+        float gap = OZR_SWITCH_GAP * UnitScale();
+        second.SetPos(fx + fw + gap, sy);
+        return OzrFitSwitch("BtnOzrDebug");
     }
 
     // The warning is two captions, the first in bold: the second begins a word's gap
@@ -1154,10 +1193,12 @@ modded class OZ_VppAdminMenu
             OZR_Log.Warn("radio vpp page: the settings file did not read: " + err);
             m_OzrSettings = null;
             OzrPaintBunker();
+            OzrPaintDebug();
             return;
         }
         m_OzrSettings = got;
         OzrPaintBunker();
+        OzrPaintDebug();
     }
 
     // The switch, as the last settings file said: ticked and bright while the bunker
@@ -1225,6 +1266,73 @@ modded class OZ_VppAdminMenu
         SendCfg(OZR_VppModule.CFG_SETTINGS, json);
     }
 
+    // The debug log's switch, as the last settings file said: the same three states as
+    // the bunker static's (ticked and bright, empty and muted, empty and faint until the
+    // file has come).
+    //
+    // NOT ON THE PAGE WHERE THE CORE DECIDES. With the radio's PDA glue loaded the level
+    // of the whole family is the core's DebugMode (OZR_SettingsApplier sets the radio's
+    // logger to it after every apply), so a switch here would write a field nothing
+    // reads and show a state the logs contradict. There it is hidden; the radio's own
+    // setting decides alone only without the glue.
+    private void OzrPaintDebug()
+    {
+#ifdef OpenZone_Radio_PDA
+        OzrShow("BtnOzrDebug", false);
+#else
+        bool known = false;
+        bool on = false;
+        if (m_OzrSettings)
+        {
+            known = true;
+            on = m_OzrSettings.DebugLog;
+        }
+
+        int ink = ARGB(255, 92, 90, 88);
+        if (known)
+            ink = ARGB(255, 160, 159, 153);
+        if (on)
+            ink = ARGB(255, 224, 223, 218);
+        if (m_OzrPane)
+        {
+            Widget t = m_OzrPane.FindAnyWidget("BtnOzrDebugText");
+            if (t)
+                t.SetColor(ink);
+        }
+        CorePaintTick("OzrDebugBox", on);
+#endif
+    }
+
+    // A click on the debug log's switch: the file as the server sent it with the one
+    // field turned over. No question first, unlike the bunker static: this changes what
+    // is written to the logs -- the server's and, with the next sync packet, every
+    // client's -- not what anybody hears, and the next click turns it back. The switch
+    // keeps showing the server's word until the answer reads the file again
+    // (OnCfgApplied); a refusal leaves it as it was.
+    private void OzrToggleDebug()
+    {
+        if (!m_OzrSettings)
+        {
+            AskCfg(OZR_VppModule.CFG_SETTINGS);
+            return;
+        }
+
+        bool on = true;
+        if (m_OzrSettings.DebugLog)
+            on = false;
+
+        OZR_Settings send = m_OzrSettings.Copy();
+        send.DebugLog = on;
+        string json;
+        string err;
+        if (!JsonFileLoader<OZR_Settings>.MakeData(send, json, err, true))
+        {
+            OZR_Log.Error("radio vpp page: the settings did not serialise: " + err);
+            return;
+        }
+        SendCfg(OZR_VppModule.CFG_SETTINGS, json);
+    }
+
     // ------------------------------------------------------------ шматки
 
     private string OzrTrimmed(string name)
@@ -1273,6 +1381,10 @@ modded class OZ_VppAdminMenu
         super.OnWindowResized(w, h);
         if (m_OzrRows)
             m_OzrRows.Fit();
+        // The rule the layout carries puts every widget back where the board has it,
+        // and the second switch of the row stands where the FIRST one's words end: fit
+        // the page's words again.
+        m_OzrFitTries = 30;
     }
 
     // ------------------------------------------------------------ ввід
@@ -1324,6 +1436,11 @@ modded class OZ_VppAdminMenu
         if (nm == "BtnOzrBunker" || nm == "OzrBunkerBox")
         {
             OzrAskBunker();
+            return true;
+        }
+        if (nm == "BtnOzrDebug" || nm == "OzrDebugBox")
+        {
+            OzrToggleDebug();
             return true;
         }
         if (nm == "BtnRadReload")

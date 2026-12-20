@@ -111,8 +111,8 @@ class OZR_ProfilesApplier : OZ_AdminCfgApplier
     }
 }
 
-// Власні налаштування рації (OZ_Radio_Settings.json): перемикач бункерного шипу на
-// сторінці рації і сирий текст на Ядро › Файли конфігів.
+// Власні налаштування рації (OZ_Radio_Settings.json): перемикачі бункерного шипу й
+// журналу налагодження на сторінці рації і сирий текст на Ядро › Файли конфігів.
 class OZR_SettingsApplier : OZ_AdminCfgApplier
 {
     override bool Apply(string json)
@@ -145,9 +145,16 @@ class OZR_SettingsApplier : OZ_AdminCfgApplier
         // нове значення дійшло б до онлайну лише після перезаходу.
         OZR_EtherServer.Broadcast();
 
+        // The debug log is named by its LIVE level, not by the file's field: with the
+        // PDA glue the two differ (the lines above), and the line has to say what the
+        // logs will show.
         OZR_Settings st = OZR_Settings.Get();
         if (st)
-            OZR_Log.Info("admin: radio settings applied, bunker static = " + st.BunkerStatic.ToString());
+        {
+            string said = "admin: radio settings applied, bunker static = " + st.BunkerStatic.ToString();
+            said += ", debug log = " + OZR_Log.IsDebug().ToString();
+            OZR_Log.Info(said);
+        }
         return true;
     }
 }
