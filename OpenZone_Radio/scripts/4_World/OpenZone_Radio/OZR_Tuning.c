@@ -432,6 +432,39 @@ modded class TransmitterBase
         return m_OZR_HeldAt;
     }
 
+    // WHAT THE SERVER THINKS OF THIS SET'S AIR -- readable on both sides
+    // (2026-12-20).
+    //
+    // On the server it is the field. On a client it is the PARITY of the synced
+    // edge counter: the counter grows only on a real edge and starts shut, so an
+    // odd number is always "open" (see m_OZR_AirSeq). Nothing new rides the
+    // wire for this -- the number already travels for the squelch.
+    //
+    // This is the answer half of the key's dialogue. The client opens its own
+    // copy of the broadcast flag at once and used to take the rest on faith;
+    // the engine flag on a client says what the CLIENT did, and only this
+    // number says what the server did (OZR_Ptt.Insist).
+    //
+    // It lags by a ping and a sync interval, so whoever asks has to wait that
+    // long before calling a silence a refusal.
+    bool OZR_AirOpen()
+    {
+        if (GetGame() && GetGame().IsServer())
+            return m_OZR_Air;
+
+        return (m_OZR_AirSeq % 2) == 1;
+    }
+
+    // Open on a HELD key rather than on the latch. Server side only: the latch
+    // is not synced, and a client asking would always hear "held".
+    bool OZR_AirHeld()
+    {
+        if (!m_OZR_Air)
+            return false;
+
+        return !m_OZR_Latched;
+    }
+
     // Наскільки ця рація «на видноті» -- більше значить ближче до рук.
     //
     // Одне місце на обидва боки: сервер вирішує, кого відкрити, а клієнт

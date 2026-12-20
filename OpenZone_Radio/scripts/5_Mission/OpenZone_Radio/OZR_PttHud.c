@@ -26,6 +26,13 @@ class OZR_PttHud
     static const int MODE_LIVE = 1;   // говоримо, поки тримають клавішу
     static const int MODE_LOCK = 2;   // защіпка: говоримо й далі
 
+    // The key is held, the word was said more than once, and the server's copy
+    // of the radio still shows a shut air (OZR_Ptt.Insist, 2026-12-20). The
+    // one case where the lamp used to lie: ON AIR over an air nobody opened.
+    // The icon stays -- the key IS doing something, it is asking -- and the
+    // label carries the difference, as it does for the latch.
+    static const int MODE_WAIT = 3;
+
     private static const string LAYOUT = "OpenZone_Radio/gui/layouts/ozr_ptt.layout";
 
     // Відступ від правого краю й доля висоти екрана. Правий бік -- єдина
@@ -63,6 +70,8 @@ class OZR_PttHud
         string text = "#STR_OZR_PTT_LIVE";
         if (mode == MODE_LOCK)
             text = "#STR_OZR_PTT_LOCK";
+        if (mode == MODE_WAIT)
+            text = "#STR_OZR_PTT_WAIT";
 
         // КОЛЬОРИ ЖИВУТЬ У РОЗКЛАДЦІ. Тут стояли чотири SetColor, які на
         // кожній зміні режиму перефарбовували те, що ozr_ptt.layout уже

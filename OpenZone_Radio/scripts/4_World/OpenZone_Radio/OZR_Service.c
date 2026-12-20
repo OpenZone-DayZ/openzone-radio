@@ -42,6 +42,10 @@ class OZR_Service : OZ_ServiceHandler
 
             // Край -- подія, а не питання; відповідь на нього -- це другий
             // пакет заради рядка, який ніхто не читає.
+            //
+            // Still no reply packet after 2026-12-20, though the edge is now
+            // answered: the answer is the radio's own synced edge counter
+            // (TransmitterBase.OZR_AirOpen), which travels anyway.
             error = OZ_Const.NO_REPLY;
             return "";
         }
@@ -144,14 +148,41 @@ class OZR_Service : OZ_ServiceHandler
         // ПО ЗМІНІ, не по часу: півсекундний проміжок з'їдав край відпускання
         // короткого клацання разом із його сплеском (див. OZR_Throttle).
         // Дублікат відкинути можна -- край не можна ніколи.
-        if (!OZR_Throttle.Changed(sender, w.On, w.Locked))
+        //
+        // A REPEAT is the other kind of packet and takes the other gate
+        // (2026-12-20): it asks for what the change filter already holds, so
+        // that filter would drop every one; it is said again for as long as
+        // it is needed, so a gap in time costs it nothing.
+        if (w.Again)
+        {
+            if (!OZR_Throttle.AgainDue(sender))
+                return;
+        }
+        else if (!OZR_Throttle.Changed(sender, w.On, w.Locked))
+        {
             return;
+        }
 
+        // No body behind the identity -- between a death and the new body,
+        // for one. Nothing was done, so nothing may be remembered as done:
+        // the same word has to be able to come again and be heard.
         PlayerBase player = OZR_Module.OZR_PlayerOf(sender);
         if (!player || !player.GetInventory())
+        {
+            OZR_Throttle.UndoState(sender);
+            if (OZR_Log.IsDebug())
+                OZR_Log.Dbg("ptt: no body for " + sender.GetName() + " - the edge is not remembered");
             return;
+        }
 
-        int touched = OZR_Module.OZR_SetAll(player, w.On, w.Locked);
+        int touched = OZR_Module.OZR_SetAll(player, w.On, w.Locked, w.Again);
+
+        // An opening that opened nothing is not "open" (see OZR_Throttle.UndoState).
+        // A repeat that was acted on moves the memory to where the key now is.
+        if (w.On && touched == 0)
+            OZR_Throttle.UndoState(sender);
+        else if (w.Again)
+            OZR_Throttle.NoteState(sender, w.On, w.Locked);
 
         if (OZR_Log.IsDebug())
         {
@@ -163,6 +194,8 @@ class OZR_Service : OZ_ServiceHandler
             said += touched.ToString() + " radio(s)";
             if (w.Locked)
                 said += " (latched)";
+            if (w.Again)
+                said += " (again)";
             OZR_Log.Dbg(said);
         }
     }

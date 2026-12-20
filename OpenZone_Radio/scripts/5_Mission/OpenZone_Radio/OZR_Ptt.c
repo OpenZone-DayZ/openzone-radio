@@ -40,6 +40,29 @@
 // На сервер їдуть КРАЇ, а не стан щокадру: сорок пакетів на секунду про те,
 // що нічого не змінилось, -- це не PTT, а флуд. Який саме передавач відкрити,
 // сервер вирішує сам, тож підміна рації посеред розмови нічого тут не ламає.
+//
+// THE EDGE IS NO LONGER TAKEN ON FAITH (2026-12-20). It used to be said once
+// and never checked: the icon lit, the local flag went up, and whether the
+// server opened anything was nobody's question. It had several ways not to --
+// no body behind the identity yet, a pick the server's inventory disagreed
+// with, a set that changed its place under a held key (the server shuts it
+// there and then, OZR_Tuning.EEItemLocationChanged), power cycled mid-phrase
+// -- and each of them left the player talking into a shut air until the key
+// went up, with ON AIR on the screen. Players reported it as "sometimes you
+// just cannot hear someone for a moment".
+//
+// So the key now holds a dialogue. The server's answer needs no packet of its
+// own: the edge counter every radio already syncs for the squelch says whether
+// the server's copy is open (TransmitterBase.OZR_AirOpen). While the key is
+// held and that answer is "shut", the word is said again -- flagged as a
+// repeat, so the server neither mistakes it for an edge nor drops it as a
+// duplicate -- until the air opens or the key goes up (Insist). The same the
+// other way round for a few seconds after release (WatchShut): an open
+// microphone nobody shut is the worse of the two misses.
+//
+// Still edges and not state: a healthy press costs exactly the packets it
+// cost before. Repeats exist only while something is wrong, twice a second at
+// most, and the server gates them by time on its side as well.
 
 class OZR_Ptt
 {
@@ -65,6 +88,50 @@ class OZR_Ptt
     private static int  s_LookedAt  = 0;
     private static const int LOOK_EVERY_MS = 200;
 
+    // ------------------------------------------------------- the dialogue
+    //
+    // Whether the SERVER's copy of some radio at hand shows the air open. Read
+    // on the same inventory walk as s_HasRadio, so it is as fresh as that one
+    // and costs nothing of its own.
+    private static bool s_Heard  = false;
+
+    // When the last word went to the server -- edge or repeat -- and how many
+    // repeats since the last edge.
+    private static int  s_SaidAt = 0;
+    private static int  s_Agains = 0;
+
+    // Whether the server has answered "open" at least once since the last edge.
+    //
+    // THE LATCH IS NOT A HELD KEY, and this is what keeps the two apart. A held
+    // key is a hand on the button: insisting for as long as it is down is the
+    // owner's rule. A latch is a decision taken once and then left alone, and
+    // the sets it was taken for can go away while it stands -- the latched one
+    // dropped as bait (the owner's decision of 2026-09-02), handed over, out
+    // of power. Insisting then would open the NEXT radio the player carries,
+    // latched, with nobody touching the key: a spare that starts talking by
+    // itself, which is exactly what OnWorkStop refuses to let a latch do.
+    //
+    // So with the key up the word is repeated only until the latch has taken
+    // once. A latch the server never opened is still healed; one that took and
+    // was later lost stays lost until a hand is on the key again -- as it was
+    // before there was any dialogue at all.
+    private static bool s_Took   = false;
+
+    // HOW LONG A SILENCE IS NOT YET A REFUSAL. The answer comes back as a
+    // synced variable: a ping there, the server's sync interval, a ping back.
+    // Half a second clears that on any connection one can play on; below it a
+    // repeat would race the answer to the edge it repeats. The first two
+    // repeats keep that pace, later ones slow to one a second: a server that
+    // has refused for a second is not going to be talked round by haste.
+    private static const int CONFIRM_MS   = 500;
+    private static const int AGAIN_MAX_MS = 1000;
+
+    // What the last release shut locally, and when. For SHUT_WATCH_MS after the
+    // key goes up these are checked the same way, in the other direction.
+    private static ref array<TransmitterBase> s_Closing;
+    private static int  s_ShutAt = 0;
+    private static const int SHUT_WATCH_MS = 3000;
+
     static void Init()
     {
         s_Key = OZR_Const.BindInput(OZR_Const.INPUT_PTT);
@@ -89,7 +156,7 @@ class OZR_Ptt
         PlayerBase me = PlayerBase.Cast(GetGame().GetPlayer());
         if (!me || !me.IsAlive())
         {
-            if (s_Sent || s_Latched || s_Down)
+            if (s_Sent || s_Latched || s_Down || s_ShutAt != 0)
             {
                 OZR_Log.Dbg("ptt: player is not alive - dropping the latch and shutting the air");
                 Drop();
@@ -145,13 +212,24 @@ class OZR_Ptt
         if (s_Sent)
         {
             LocalAir(false);
-            Send(false, false);
+            Send(false, false, false);
         }
 
         s_Sent      = false;
         s_SentLock  = false;
         s_HasRadio  = false;
         s_LookedAt  = 0;
+
+        // The dialogue ends with the mission or the body: nobody is left to
+        // hold it, and a watch that outlived either would be repeating into a
+        // server that has no player behind this identity.
+        s_Heard     = false;
+        s_Took      = false;
+        s_SaidAt    = 0;
+        s_Agains    = 0;
+        s_ShutAt    = 0;
+        if (s_Closing)
+            s_Closing.Clear();
 
         OZR_PttHud.Drop();
     }
@@ -194,8 +272,21 @@ class OZR_Ptt
     //
     // Це рішення тільки про ІКОНКУ. Кого насправді відкрити, вирішує сервер за
     // своїм списком: клієнтові вірити в такому не можна.
+    //
+    // THE SAME WALK NOW ALSO READS THE SERVER'S ANSWER (s_Heard), which is why
+    // it no longer returns on the first radio it meets: "is there one" was
+    // answered by the first, "is any of them open on the server" needs them
+    // all. A handful of extra iterations five times a second, and only while
+    // the key is held.
+    //
+    // ANY radio at hand counts, not the one this side would have picked. The
+    // pick is the server's, and the two sides can differ on it for a moment --
+    // that difference is one of the misses this answer exists to catch. What
+    // the player needs to know is whether they are on the air at all.
     private static bool LookForRadio()
     {
+        s_Heard = false;
+
         PlayerBase p = PlayerBase.Cast(GetGame().GetPlayer());
         if (!p || !p.GetInventory())
             return false;
@@ -210,6 +301,7 @@ class OZR_Ptt
         // виконає. Раніше тут рахувалась будь-яка жива рація, включно з
         // рюкзачною, і кнопка мовчала при світлі.
         bool cargo = OZR_Audio.PttFromCargo();
+        bool found = false;
 
         for (int i = 0; i < items.Count(); i++)
         {
@@ -217,10 +309,15 @@ class OZR_Ptt
             if (!t || !OZR_ClientGrid.For(t.GetType()))
                 continue;
 
-            if (t.OZR_SpeakRank(cargo) > 0)
-                return true;
+            if (t.OZR_SpeakRank(cargo) <= 0)
+                continue;
+
+            found = true;
+
+            if (t.OZR_AirOpen())
+                s_Heard = true;
         }
-        return false;
+        return found;
     }
 
     // ЛОКАЛЬНЕ ВІДКРИТТЯ ЕФІРУ -- лише клієнтська копія прапорця вещання.
@@ -247,53 +344,91 @@ class OZR_Ptt
     {
         if (!s_Opened)
             s_Opened = new array<TransmitterBase>();
+        if (!s_Closing)
+            s_Closing = new array<TransmitterBase>();
 
         if (!on)
         {
+            // What is shut here is remembered: these are the sets WatchShut
+            // asks about after the key goes up.
+            s_Closing.Clear();
             for (int k = 0; k < s_Opened.Count(); k++)
             {
                 if (s_Opened[k])
+                {
                     s_Opened[k].EnableBroadcast(false);
+                    s_Closing.Insert(s_Opened[k]);
+                }
             }
             s_Opened.Clear();
             return;
         }
 
+        // A REPEAT COMES HERE WITH SETS ALREADY OPEN (Insist, 2026-12-20), and
+        // it must not blink them.
+        //
+        // The plain way -- shut everything, open the tier anew -- takes the
+        // flag down and up on a set that may be carrying a voice this very
+        // frame: a repeat is sent on the server's SILENCE, and on a server slow
+        // to answer that silence is only lateness. The cure for a moment of
+        // dead air would be making one. So the old tier is compared with the
+        // new: what left it is shut, what stayed is not touched, and a flag is
+        // written only where it does not already stand.
+        array<TransmitterBase> was = new array<TransmitterBase>();
+        for (int w = 0; w < s_Opened.Count(); w++)
+        {
+            if (s_Opened[w])
+                was.Insert(s_Opened[w]);
+        }
         s_Opened.Clear();
-
-        PlayerBase p = PlayerBase.Cast(GetGame().GetPlayer());
-        if (!p || !p.GetInventory())
-            return;
-
-        array<EntityAI> items = new array<EntityAI>();
-        if (!p.GetInventory().EnumerateInventory(InventoryTraversalType.PREORDER, items))
-            return;
 
         bool cargo = OZR_Audio.PttFromCargo();
         int best = 0;
 
-        for (int i = 0; i < items.Count(); i++)
+        // No player or no walk leaves the new tier empty, and the comparison
+        // below then shuts whatever was open -- the two early returns that
+        // stood here would now leave those flags up with nobody to take them
+        // down.
+        PlayerBase p = PlayerBase.Cast(GetGame().GetPlayer());
+        array<EntityAI> items = new array<EntityAI>();
+        bool walked = false;
+        if (p && p.GetInventory())
+            walked = p.GetInventory().EnumerateInventory(InventoryTraversalType.PREORDER, items);
+
+        if (walked)
         {
-            TransmitterBase t = TransmitterBase.Cast(items[i]);
-            if (!t || !OZR_ClientGrid.For(t.GetType()))
-                continue;
-
-            int rank = t.OZR_SpeakRank(cargo);
-            if (rank <= 0)
-                continue;
-
-            if (rank > best)
+            for (int i = 0; i < items.Count(); i++)
             {
-                best = rank;
-                s_Opened.Clear();
-            }
+                TransmitterBase t = TransmitterBase.Cast(items[i]);
+                if (!t || !OZR_ClientGrid.For(t.GetType()))
+                    continue;
 
-            if (rank == best)
-                s_Opened.Insert(t);
+                int rank = t.OZR_SpeakRank(cargo);
+                if (rank <= 0)
+                    continue;
+
+                if (rank > best)
+                {
+                    best = rank;
+                    s_Opened.Clear();
+                }
+
+                if (rank == best)
+                    s_Opened.Insert(t);
+            }
+        }
+
+        for (int x = 0; x < was.Count(); x++)
+        {
+            if (s_Opened.Find(was[x]) < 0)
+                was[x].EnableBroadcast(false);
         }
 
         for (int j = 0; j < s_Opened.Count(); j++)
-            s_Opened[j].EnableBroadcast(true);
+        {
+            if (!s_Opened[j].IsBroadcasting())
+                s_Opened[j].EnableBroadcast(true);
+        }
 
         OZR_Log.Dbg("ptt: air opened locally on " + s_Opened.Count().ToString() + " radio(s), rank " + best.ToString());
     }
@@ -301,10 +436,10 @@ class OZR_Ptt
     private static void Apply()
     {
         bool asked = s_Down || s_Latched;
+        int now = GetGame().GetTime();
 
         if (asked)
         {
-            int now = GetGame().GetTime();
             if (now - s_LookedAt >= LOOK_EVERY_MS || s_LookedAt == 0)
             {
                 s_LookedAt = now;
@@ -333,29 +468,213 @@ class OZR_Ptt
             if (want != s_Sent)
                 LocalAir(want);
 
-            Send(want, lock);
+            Send(want, lock, false);
             s_Sent     = want;
             s_SentLock = lock;
+
+            // Every edge starts the dialogue over: the wait for an answer is
+            // counted from THIS word, and repeats of the previous one are
+            // history. A closing edge arms the watch on what it shut; an
+            // opening one disarms it -- the key is down again, and "still
+            // open" is now the right answer.
+            s_SaidAt = now;
+            s_Agains = 0;
+            s_Took   = false;
+            s_ShutAt = 0;
+            if (!want)
+                s_ShutAt = now;
+        }
+        else if (want)
+        {
+            Insist(now, lock);
+        }
+        else
+        {
+            WatchShut(now);
         }
 
         // Іконка горить РІВНО поки йде передача. Постійна лампочка «рація при
         // тобі» нічого не повідомляє: рацію видно в інвентарі й так, а те, що
         // світиться завжди, перестає читатись саме тоді, коли має значення.
+        //
+        // AND IT NO LONGER PROMISES WHAT THE SERVER HAS NOT DONE. Once a repeat
+        // has gone out and the air is still shut, the label says so (MODE_WAIT)
+        // instead of ON AIR. Not from the first frame: every healthy press
+        // spends its first moments unanswered, and a label that blinked "wait"
+        // on each of them would be the lamp that is always on, inverted.
         int mode = OZR_PttHud.MODE_NONE;
         if (want)
         {
             mode = OZR_PttHud.MODE_LIVE;
             if (s_Latched)
                 mode = OZR_PttHud.MODE_LOCK;
+
+            if (s_Agains > 0)
+            {
+                if (!s_Heard)
+                    mode = OZR_PttHud.MODE_WAIT;
+            }
         }
         OZR_PttHud.Set(mode);
+    }
+
+    // THE KEY IS HELD -- IS THE AIR OPEN ON THE SERVER?
+    //
+    // Runs every frame the key is held and nothing changed, and does nothing
+    // on almost all of them: the answer (s_Heard) is refreshed by the look
+    // five times a second, and a repeat goes out only when that answer is
+    // "shut" AND the server has had its time to give a better one.
+    //
+    // The wait is counted from the last word, so the two ways of getting here
+    // pace themselves differently, and that is intended. A fresh press waits
+    // CONFIRM_MS -- the answer is still travelling. An air the server shut in
+    // mid-phrase (the set changed its place, power blinked) is found with the
+    // last word long past, and the repeat goes at once: there is no answer in
+    // flight to wait for, only a player talking into nothing.
+    //
+    // No limit on the count. The owner's rule is "for as long as the key is
+    // held", and a server that will never open -- a set it considers dead --
+    // costs one small packet a second and says so on the screen.
+    private static void Insist(int now, bool lock)
+    {
+        if (s_Heard)
+        {
+            s_Took = true;
+
+            if (s_Agains > 0)
+            {
+                // The line that turns "players say it happens" into a count.
+                OZR_Log.Info("ptt: the server opened the air after " + s_Agains.ToString() + " repeat(s)");
+                s_Agains = 0;
+            }
+            return;
+        }
+
+        // Key up, latch standing, and it has taken once: not this method's
+        // air to re-open (see s_Took). Nested, not chained with && -- the
+        // habit of this file wherever a wrong answer would be silent.
+        if (!s_Down)
+        {
+            if (s_Took)
+                return;
+        }
+
+        int wait = CONFIRM_MS;
+        if (s_Agains >= 2)
+            wait = AGAIN_MAX_MS;
+
+        if (now - s_SaidAt < wait)
+            return;
+
+        // ONE MORE LOOK BEFORE SPEAKING. s_Heard is as old as the last look --
+        // up to LOOK_EVERY_MS -- and the answer may have landed since. A
+        // repeat walks the inventory anyway (LocalAir below), so asking first
+        // costs a second walk only on the frames where a packet was about to
+        // go, and saves the packet whenever the answer was merely late. No
+        // radio at all is not this method's business: the next frame turns
+        // that into a closing edge.
+        s_LookedAt = now;
+        s_HasRadio = LookForRadio();
+        if (s_Heard || !s_HasRadio)
+            return;
+
+        // The local flag goes up again as well, on whatever is at hand NOW.
+        // Two reasons, and either is enough: the server's sync of a shut air
+        // overwrites this side's copy of the flag, and the top tier may not
+        // be what it was when the key went down. LocalAir(true) is built to
+        // be called over an open tier: it shuts what left and leaves standing
+        // flags alone.
+        LocalAir(true);
+
+        Send(true, lock, true);
+        s_SaidAt = now;
+        s_Agains++;
+    }
+
+    // THE KEY IS UP -- IS THE AIR SHUT ON THE SERVER?
+    //
+    // The mirror of Insist and the cheaper half: no inventory walk, only the
+    // sets the release itself shut, and only for SHUT_WATCH_MS after it.
+    //
+    // A set that is no longer on this player is not asked about. Dropped on a
+    // held key, it was shut by the server the moment it left (and a repeat
+    // could not reach it anyway: the closing pass walks the inventory).
+    // Dropped on the LATCH, it is open on purpose -- the owner's decision of
+    // 2026-09-02 -- and repeating "shut" at it would be arguing with that.
+    private static void WatchShut(int now)
+    {
+        if (s_ShutAt == 0)
+            return;
+
+        if (now - s_ShutAt > SHUT_WATCH_MS)
+        {
+            // WARNING, not Info: the key is up, the word was said several
+            // times, and the server still shows an open air on a set this
+            // player carries. That is an open microphone.
+            if (s_Agains > 0 && StillOpen())
+                OZR_Log.Warn("ptt: the key is up and the server still shows the air open after " + s_Agains.ToString() + " repeat(s)");
+
+            s_ShutAt = 0;
+            s_Agains = 0;
+            if (s_Closing)
+                s_Closing.Clear();
+            return;
+        }
+
+        int wait = CONFIRM_MS;
+        if (s_Agains >= 2)
+            wait = AGAIN_MAX_MS;
+
+        if (now - s_SaidAt < wait)
+            return;
+
+        if (!StillOpen())
+        {
+            s_ShutAt = 0;
+            s_Agains = 0;
+            if (s_Closing)
+                s_Closing.Clear();
+            return;
+        }
+
+        Send(false, false, true);
+        s_SaidAt = now;
+        s_Agains++;
+    }
+
+    private static bool StillOpen()
+    {
+        if (!s_Closing)
+            return false;
+
+        Man me = GetGame().GetPlayer();
+        if (!me)
+            return false;
+
+        for (int k = 0; k < s_Closing.Count(); k++)
+        {
+            TransmitterBase t = s_Closing[k];
+            if (!t)
+                continue;
+
+            if (t.GetHierarchyRootPlayer() != me)
+                continue;
+
+            if (t.OZR_AirOpen())
+                return true;
+        }
+        return false;
     }
 
     // Ручна рація: пара СЛУЖБИ ядра, а не сторінка КПК -- прилад тут інший, і
     // ворота приладу до нього не стосуються. Два біти їдуть маленьким JSON
     // (OZR_PttWire); слова true/false складаються гілкою, а не ToString():
     // форму на проводі задає JSON, а не те, як рушій друкує bool.
-    private static void Send(bool on, bool locked)
+    //
+    // `again` marks a REPEAT (see OZR_PttWire.Again). The field is written only
+    // when it is true: an edge keeps the exact two-bit shape it always had, and
+    // the server's default for a missing field is the right one.
+    private static void Send(bool on, bool locked, bool again)
     {
         string json = "{\"On\":";
         if (on)
@@ -367,6 +686,8 @@ class OZR_Ptt
             json += "true";
         else
             json += "false";
+        if (again)
+            json += ",\"Again\":true";
         json += "}";
 
         OZ_Rpc.ServiceRequest(OZR_Const.SERVICE, OZR_Const.OP_PTT, json);
@@ -383,6 +704,16 @@ class OZR_Ptt
             said += "up";
         if (locked)
             said += " (latched)";
+        // A repeat is not a press, but it belongs in the same place in the
+        // log: next to the press it repeats, with its number.
+        //
+        // The number in its own variable, not as a bracketed expression before
+        // ToString(): this parser has broken on that form before (OZR_Tuning).
+        if (again)
+        {
+            int nth = s_Agains + 1;
+            said += " - said AGAIN, the server shows the opposite (repeat " + nth.ToString() + ")";
+        }
         OZR_Log.Info(said);
     }
 }

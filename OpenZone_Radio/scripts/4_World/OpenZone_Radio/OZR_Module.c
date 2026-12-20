@@ -230,7 +230,17 @@ class OZR_Module : CF_ModuleWorld
     // Скільки передавачів перемкнули. Число повертається не для краси: «нуль»
     // -- це єдине, чим відрізняється «гравець натиснув кнопку без рації» від
     // «пакет не дійшов», і без нього обидва випадки виглядають у лозі однаково.
-    static int OZR_SetAll(PlayerBase player, bool on, bool locked)
+    //
+    // `again` -- the packet was a REPEAT, not an edge (2026-12-20): the client
+    // holds the key and does not see its air open, or has let go and still
+    // sees it open. The work is the same and already idempotent; the flag only
+    // buys the two Info lines below, and they are the whole point of it. A
+    // repeat that CHANGED something is a miss that used to stay silent until
+    // the key went up -- "nobody heard me for a moment" with no trace on
+    // either side. One line per healed miss, none when the repeat merely
+    // arrived before the answer to the edge did -- and no more than one per
+    // player per OZR_Throttle.TellDue, because the input is a client's.
+    static int OZR_SetAll(PlayerBase player, bool on, bool locked, bool again = false)
     {
         array<EntityAI> items = new array<EntityAI>();
         if (!player.GetInventory().EnumerateInventory(InventoryTraversalType.PREORDER, items))
@@ -240,15 +250,26 @@ class OZR_Module : CF_ModuleWorld
         if (!on)
         {
             int shut = 0;
+            int stale = 0;
             for (int j = 0; j < items.Count(); j++)
             {
                 TransmitterBase c = TransmitterBase.Cast(items[j]);
                 if (!c || !OZR_Profiles.For(c.GetType()))
                     continue;
 
+                if (c.OZR_AirOpen())
+                    stale++;
+
                 if (c.OZR_SetSpeaking(false, false))
                     shut++;
             }
+
+            if (again && stale > 0)
+            {
+                if (OZR_Throttle.TellDue(player.GetIdentity()))
+                    OZR_Log.Info("ptt: " + stale.ToString() + " radio(s) were still on the air after the key went up - shut on a repeat");
+            }
+
             return shut;
         }
 
@@ -256,11 +277,37 @@ class OZR_Module : CF_ModuleWorld
         if (!pick)
             return 0;
 
+        bool wasOpen = pick.OZR_AirOpen();
+
         // Нуль і тут можливий: рацію могли вимкнути між пакетом і його
         // обробкою. Лічити вибір замість результату означало б писати в лог
         // "opens 1" над мовчазним ефіром -- саме так ця вада й ховалась.
         if (!pick.OZR_SetSpeaking(true, locked))
             return 0;
+
+        if (again && !wasOpen)
+        {
+            if (OZR_Throttle.TellDue(player.GetIdentity()))
+                OZR_Log.Info("ptt: " + pick.GetType() + " was shut under a held key - opened on a repeat");
+        }
+
+        // ONE KEY -- ONE AIR, and a repeat must not be the way around it.
+        //
+        // A repeat picks anew, and the pick can differ from the one the edge
+        // made: the set was moved, another was taken in hand. The old one, if
+        // it is still open on the HELD key, would then talk on its own
+        // frequency next to the new one -- the very thing this method opens
+        // narrowly to prevent. A latched set is left alone here exactly as it
+        // is everywhere else: the latch is a decision, not a leftover.
+        for (int m = 0; m < items.Count(); m++)
+        {
+            TransmitterBase other = TransmitterBase.Cast(items[m]);
+            if (!other || other == pick || !OZR_Profiles.For(other.GetType()))
+                continue;
+
+            if (other.OZR_AirHeld())
+                other.OZR_SetSpeaking(false, false);
+        }
 
         // Доказ для клієнтського передвідкриття (OZR_Ptt.LocalAir): клієнт ставить
         // СВІЙ прапорець вещання на всі рації верхнього ярусу, а тут видно, що

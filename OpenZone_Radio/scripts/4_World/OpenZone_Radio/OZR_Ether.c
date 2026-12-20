@@ -67,6 +67,121 @@ class OZR_Throttle
         return true;
     }
 
+    // THE MEMORY MUST HOLD WHAT WAS DONE, NOT WHAT WAS ASKED (2026-12-20).
+    //
+    // Changed() writes the new state down BEFORE anyone tries to act on it.
+    // When the act then came to nothing -- no body behind the identity yet, no
+    // radio the server agrees is at hand, a set that lost power between the
+    // packet and its handling -- the map still said "open", and it said so
+    // until the key went up. Every later word for the same state was a
+    // duplicate by this table, so the one mechanism that could have healed the
+    // miss was the one that guaranteed it stayed.
+    //
+    // Removing the line rather than writing zero: "unknown" lets ANY next edge
+    // through, and a closing edge after a failed opening still has work to do
+    // (the closing pass shuts everything, the latch included).
+    static void UndoState(PlayerIdentity who)
+    {
+        if (!who || !s_Ptt)
+            return;
+
+        string key = who.GetPlainId();
+        if (s_Ptt.Contains(key))
+            s_Ptt.Remove(key);
+    }
+
+    // A repeat that was acted on -- the memory follows it, so the edge that
+    // comes next is compared against the truth.
+    static void NoteState(PlayerIdentity who, bool on, bool locked)
+    {
+        if (!who)
+            return;
+
+        if (!s_Ptt)
+            s_Ptt = new map<string, int>();
+
+        int state = 0;
+        if (on)
+        {
+            state = 1;
+            if (locked)
+                state = 2;
+        }
+
+        s_Ptt.Set(who.GetPlainId(), state);
+    }
+
+    // REPEATS ARE GATED BY TIME, and for them a gap in time is honest.
+    //
+    // The half-second gap that once stood on this key ate EDGES, and an edge is
+    // never said twice. A repeat is the opposite kind of packet: it is said
+    // again for as long as it is needed, so dropping one costs a quarter of a
+    // second and nothing else. What the gap buys is the same thing the change
+    // filter buys for edges -- a patched client cannot turn the repeat flag
+    // into an inventory walk per frame.
+    private static ref map<string, int> s_AgainAt;
+    private static const int AGAIN_GAP_MS = 250;
+
+    static bool AgainDue(PlayerIdentity who)
+    {
+        if (!who)
+            return false;
+
+        if (!s_AgainAt)
+            s_AgainAt = new map<string, int>();
+
+        string key = who.GetPlainId();
+        int now = GetGame().GetTime();
+
+        // `since < 0` is the engine clock wrapping; let that one through
+        // rather than lock the player out until it catches up.
+        int was;
+        if (s_AgainAt.Find(key, was))
+        {
+            int since = now - was;
+            if (since >= 0 && since < AGAIN_GAP_MS)
+                return false;
+        }
+
+        s_AgainAt.Set(key, now);
+        return true;
+    }
+
+    // THE LINE ABOUT A HEALED MISS HAS ITS OWN, WIDER GAP.
+    //
+    // OZR_SetAll says at Info level when a repeat actually changed something --
+    // that line is the server-side trace of "nobody heard me for a moment",
+    // and it has to be visible without the debug log. But it is printed on
+    // input a client controls: a patched one can alternate a closing edge with
+    // an opening repeat and make every repeat "heal" something. One line per
+    // player per TELL_GAP_MS keeps an honest incident in the log (it heals
+    // with one repeat and prints once) and a dishonest stream out of it.
+    private static ref map<string, int> s_ToldAt;
+    private static const int TELL_GAP_MS = 10000;
+
+    static bool TellDue(PlayerIdentity who)
+    {
+        if (!who)
+            return false;
+
+        if (!s_ToldAt)
+            s_ToldAt = new map<string, int>();
+
+        string key = who.GetPlainId();
+        int now = GetGame().GetTime();
+
+        int was;
+        if (s_ToldAt.Find(key, was))
+        {
+            int since = now - was;
+            if (since >= 0 && since < TELL_GAP_MS)
+                return false;
+        }
+
+        s_ToldAt.Set(key, now);
+        return true;
+    }
+
     // Гравець пішов -- його рядок теж. Мапа без цього росла б увесь запуск.
     // За Steam64, а не за особою: на дисконекті особи вже може не бути. І не
     // за UID, який CF несе полем події: той -- хеш, а не Steam64, тож
@@ -85,6 +200,12 @@ class OZR_Throttle
         // пам'ять про чужий замок відкинула б його перше ж натискання.
         if (s_Ptt && s_Ptt.Contains(uid))
             s_Ptt.Remove(uid);
+
+        if (s_AgainAt && s_AgainAt.Contains(uid))
+            s_AgainAt.Remove(uid);
+
+        if (s_ToldAt && s_ToldAt.Contains(uid))
+            s_ToldAt.Remove(uid);
     }
 }
 

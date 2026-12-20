@@ -60,4 +60,15 @@ class OZR_PttWire
 {
     bool On     = false;
     bool Locked = false;
+
+    // A REPEAT, NOT AN EDGE (2026-12-20). The client says the same thing again
+    // because the server's copy of its radio does not show what was asked: the
+    // key is held and the air is still shut, or the key is up and the air is
+    // still open (OZR_Ptt.Insist / WatchShut).
+    //
+    // It has to be told apart on the wire. An edge may never be dropped and is
+    // filtered by CHANGE; a repeat by definition asks for what already stands
+    // in the server's memory of the key, so the same filter would drop every
+    // one of them -- and it is gated by TIME instead (OZR_Throttle.AgainDue).
+    bool Again  = false;
 }
