@@ -285,10 +285,36 @@ class OZR_Module : CF_ModuleWorld
         if (!pick.OZR_SetSpeaking(true, locked))
             return 0;
 
-        if (again && !wasOpen)
+        // THE ENGINE'S SIDE OF THE SAME SET (2026-12-24). The air is open by
+        // this mod's reckoning; whether the engine will route a word through
+        // the set is the engine's own state, and TransmitterBase
+        // .OZR_EngineFaults compares the two, puts right what it can and says
+        // what it found. A WARNING, not Info: a set this mod took for working
+        // and the engine did not is a player nobody hears, with ON AIR lit.
+        string faults = pick.OZR_EngineFaults();
+
+        // Nested, not chained with && -- the habit of this file wherever a
+        // wrong answer would be silent.
+        bool healed = false;
+        if (again)
         {
-            if (OZR_Throttle.TellDue(player.GetIdentity()))
-                OZR_Log.Info("ptt: " + pick.GetType() + " was shut under a held key - opened on a repeat");
+            if (!wasOpen)
+                healed = true;
+        }
+
+        // One gap for both lines (OZR_Throttle.TellDue): they are printed on
+        // input a client controls, and they belong to the same press.
+        if (healed || faults != "")
+        {
+            PlayerIdentity who = player.GetIdentity();
+            if (OZR_Throttle.TellDue(who))
+            {
+                if (healed)
+                    OZR_Log.Info("ptt: " + pick.GetType() + " was shut under a held key - opened on a repeat");
+
+                if (faults != "")
+                    OZR_Log.Warn("ptt: " + who.GetName() + "'s " + pick.GetType() + ": " + faults);
+            }
         }
 
         // ONE KEY -- ONE AIR, and a repeat must not be the way around it.

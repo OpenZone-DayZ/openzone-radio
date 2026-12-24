@@ -696,9 +696,113 @@ modded class TransmitterBase
                 said += "OPEN";
             else
                 said += "shut";
-            OZR_Log.Dbg(said + ", broadcasting=" + IsBroadcasting().ToString());
+            said += ", broadcasting=" + IsBroadcasting().ToString();
+
+            // The rest of what the engine routes by, on the opening only: a
+            // "not heard" is then read off two such lines -- the speaker's and
+            // the listener's own last one -- without guessing at either set.
+            if (on)
+            {
+                said += ", on=" + IsOn().ToString();
+                said += ", receiving=" + IsReceiving().ToString();
+                said += ", index=" + GetTunedFrequencyIndex().ToString();
+                said += ", " + GetTunedFrequency().ToString() + " MHz";
+            }
+            OZR_Log.Dbg(said);
         }
         return true;
+    }
+
+    // WHAT THE ENGINE HOLDS, AGAINST WHAT THIS MOD HOLDS (2026-12-24).
+    //
+    // Who hears whom is the engine's decision alone, taken on the server from
+    // its own state of the two sets: switched on (SwitchOn), broadcasting
+    // (EnableBroadcast), receiving (EnableReceive) and the frequency it has
+    // cached. This mod calls a set alive by its energy manager and the air
+    // open by its own m_OZR_Air -- and nothing compared the two. Where they
+    // part, the player has ON AIR on the screen, a server that agrees the air
+    // is open, and nobody hearing a word; switching the set off and on cures
+    // it, because OnWorkStart writes every one of the engine's flags anew.
+    // The owner met exactly that on a live server 2026-12-23, and how the two
+    // had parted was not found.
+    //
+    // So they are compared where it costs nothing and matters most: on the
+    // set the server has just opened (OZR_Module.OZR_SetAll). What is found
+    // wrong is put right there and then and NAMED in the answer -- the caller
+    // prints it as a warning, and that line is how the cause gets found.
+    //
+    //   switched on, receiving -- only for a set with an energy manager of its
+    //     own. A board in a PDA is switched by whoever powers it (OZR_Wake),
+    //     and switching it on from here would be talking past that.
+    //   frequency -- the engine's cached number against the grid's for the
+    //     same index. They differ when the number was computed past the native
+    //     library; tuning to the same index makes the engine compute it anew.
+    //   broadcasting -- read back AFTER the air was opened. The engine's own
+    //     rule (DayZ 1.30) is that a set on 80 MHz, its bunker frequency,
+    //     never transmits; on this mod's ether no set should be there at all,
+    //     so a "no" that outlives the tuning above is worth a line.
+    //
+    // "" when the engine agrees.
+    string OZR_EngineFaults()
+    {
+        string found = "";
+
+        if (GetCompEM())
+        {
+            if (!IsOn())
+            {
+                SwitchOn(true);
+                found = OZR_Fault(found, "the engine had it switched off (switched on)");
+            }
+
+            if (!IsReceiving())
+            {
+                EnableReceive(true);
+                found = OZR_Fault(found, "its receiver was off (enabled)");
+            }
+        }
+
+        // THE REST ONLY ON THIS MOD'S OWN ETHER. Without the native library
+        // the frequencies are the game's nine, there is no grid to compare
+        // with, and 80 MHz is among them: a set that does not transmit from
+        // there is the game's own rule, not a fault to warn about.
+        if (!OZR_Grid.Ready())
+            return found;
+
+        // Only inside the grid: past its end the native library wraps the
+        // index and the grid's own arithmetic does not, so the two numbers
+        // would differ with nothing wrong.
+        int index = GetTunedFrequencyIndex();
+        if (index >= 0 && index < OZR_Grid.Count())
+        {
+            float want = OZR_Grid.MHzAt(index);
+            float has  = GetTunedFrequency();
+            if (Math.AbsFloat(has - want) > OZR_Grid.StepMHz() * 0.1)
+            {
+                SetFrequencyByIndex(index);
+
+                string freq = "the engine had it on " + has.ToString() + " MHz where index ";
+                freq += index.ToString() + " is " + want.ToString() + " MHz (tuned again)";
+                found = OZR_Fault(found, freq);
+            }
+        }
+
+        if (!IsBroadcasting())
+        {
+            string mute = "the engine does not transmit from it (";
+            mute += GetTunedFrequency().ToString() + " MHz)";
+            found = OZR_Fault(found, mute);
+        }
+
+        return found;
+    }
+
+    private string OZR_Fault(string list, string one)
+    {
+        if (list == "")
+            return one;
+
+        return list + "; " + one;
     }
 
     // ------------------------------------------------------------- squelch

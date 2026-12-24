@@ -5,7 +5,9 @@
 //    the paths this mod has been slow on before, against the band table THIS
 //    server measured. It is a regression guard: `Ready() ~0 us` in the log is
 //    the proof that the 2026-09-06 fix is in the running build, and a number
-//    in the thousands is the proof that it is not.
+//    in the thousands is the proof that it is not. Since 2026-12-24 the same
+//    start also runs the PTT opening's comparison of the engine's state with
+//    the mod's (EngineFaults below) on a set made wrong on purpose.
 //
 // 2. SpawnRadios -- when `ProfilerRadios` is above zero: that many vanilla
 //    PersonalRadio, powered and broadcasting, each on its own frequency, next
@@ -61,6 +63,67 @@ class OZR_LoadTest
         OZR_Log.Info(said);
 
         Leaf();
+        EngineFaults(radio);
+    }
+
+    // The comparison made on every opening of the air (TransmitterBase
+    // .OZR_EngineFaults), run against a set made wrong on purpose.
+    //
+    // A set as the engine makes it is already half the case: switched off,
+    // with the receiver and the transmitter on. The receiver is turned off by
+    // hand, the transmitter is left on as the opening leaves it -- and the
+    // first asking has to name both faults and mend both, the second has to
+    // find nothing. A failure is a WARNING, so a stand's verdict stops on it.
+    private static void EngineFaults(string cls)
+    {
+        Object obj = GetGame().CreateObjectEx(cls, "0 0 0", ECE_NOLIFETIME | ECE_LOCAL);
+        TransmitterBase radio = TransmitterBase.Cast(obj);
+        if (!radio)
+        {
+            if (obj)
+                GetGame().ObjectDelete(obj);
+            return;
+        }
+
+        radio.EnableReceive(false);
+        radio.EnableBroadcast(true);
+
+        string first  = radio.OZR_EngineFaults();
+        bool   lit    = radio.IsOn();
+        bool   hears  = radio.IsReceiving();
+        string second = radio.OZR_EngineFaults();
+
+        GetGame().ObjectDelete(obj);
+
+        bool ok = true;
+        if (!first.Contains("switched off"))
+            ok = false;
+        if (!first.Contains("receiver"))
+            ok = false;
+        if (!lit)
+            ok = false;
+        if (!hears)
+            ok = false;
+        if (second != "")
+            ok = false;
+
+        string said = "self-check faults: ";
+        if (ok)
+            said += "ok";
+        else
+            said += "FAILED";
+        said += " | " + cls + " made wrong: " + first;
+        said += " | then on=" + lit.ToString() + " receiving=" + hears.ToString();
+        said += " | asked again: ";
+        if (second == "")
+            said += "nothing";
+        else
+            said += second;
+
+        if (ok)
+            OZR_Log.Info(said);
+        else
+            OZR_Log.Warn(said);
     }
 
     // The engine call whose leaf the native library replaces, two million
