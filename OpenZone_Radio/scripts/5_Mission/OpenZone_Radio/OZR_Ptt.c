@@ -132,6 +132,33 @@ class OZR_Ptt
     private static int  s_ShutAt = 0;
     private static const int SHUT_WATCH_MS = 3000;
 
+    // ------------------------------------------------------- the microphone
+    //
+    // THIS KEY OPENS THE AIR; IT DOES NOT OPEN THE MICROPHONE (2026-12-24).
+    // The voice is the game's own input (UAVoiceOverNet), which this key only
+    // mirrors (OZR_Von) -- and the game stops listening to that input where it
+    // goes on listening to this one. Read off the owner's client log of
+    // 2026-12-23: with another mod's menu open the key went down twice, for
+    // seven seconds in all, the air opened, ON AIR was lit, and the game's
+    // voice never started. Nobody heard a word, and nothing on the screen or
+    // in the log said why.
+    //
+    // So while the key is held the lamp asks the game whether its voice is on
+    // (Mission.IsVoNActive -- true while the voice key is held and all the
+    // time in the game's own voice-activation mode) and says so when it is
+    // not. Only while the KEY is down: a latch is left standing with the hands
+    // off the keys, and "no voice" then is the normal state between phrases,
+    // not a fault.
+    //
+    // When the key went down, and whether this press has been told about in
+    // the log already. The wait is there because the two inputs are read by
+    // different code in the same frame or the next; the owner's log has them
+    // within a millisecond of each other, so a third of a second is a wide
+    // margin and still far inside one word.
+    private static int  s_DownAt   = 0;
+    private static bool s_MuteTold = false;
+    private static const int VOICE_GRACE_MS = 300;
+
     static void Init()
     {
         s_Key = OZR_Const.BindInput(OZR_Const.INPUT_PTT);
@@ -192,7 +219,13 @@ class OZR_Ptt
             s_Down = down;
 
             if (down)
+            {
+                // Each press is asked about the microphone anew (VoiceOff).
+                s_DownAt   = GetGame().GetTime();
+                s_MuteTold = false;
+
                 Pressed();
+            }
         }
 
         // Перерахунок щокадру, але НЕ відправка: рація могла вимкнутись,
@@ -230,6 +263,9 @@ class OZR_Ptt
         s_ShutAt    = 0;
         if (s_Closing)
             s_Closing.Clear();
+
+        s_DownAt    = 0;
+        s_MuteTold  = false;
 
         OZR_PttHud.Drop();
     }
@@ -514,8 +550,48 @@ class OZR_Ptt
                 if (!s_Heard)
                     mode = OZR_PttHud.MODE_WAIT;
             }
+
+            // LAST, so it wins over the rest: with the microphone shut it does
+            // not matter what the server did with the air -- nothing is said
+            // into it. Only under a held key (see s_DownAt).
+            if (s_Down)
+            {
+                if (VoiceOff(now))
+                    mode = OZR_PttHud.MODE_MUTE;
+            }
         }
         OZR_PttHud.Set(mode);
+    }
+
+    // THE KEY IS HELD -- IS THE GAME'S VOICE ON?
+    //
+    // The first VOICE_GRACE_MS of a press answer "yes" unasked: the game reads
+    // its voice input in its own place in the frame. After that the answer is
+    // the game's, every frame -- the lamp changes back the moment the voice
+    // starts, which is what a player holding this key and then pressing the
+    // voice key as well (mirroring off, or the binding removed) has to see.
+    //
+    // One line in the log per press, at Info: this is the client-side trace of
+    // "they did not hear me" that used to leave none, and it has to be there
+    // without the debug log.
+    private static bool VoiceOff(int now)
+    {
+        if (now - s_DownAt < VOICE_GRACE_MS)
+            return false;
+
+        Mission m = GetGame().GetMission();
+        if (!m)
+            return false;
+
+        if (m.IsVoNActive())
+            return false;
+
+        if (!s_MuteTold)
+        {
+            s_MuteTold = true;
+            OZR_Log.Info("ptt: the key is down and the game's voice is off - nothing is said into the air");
+        }
+        return true;
     }
 
     // THE KEY IS HELD -- IS THE AIR OPEN ON THE SERVER?

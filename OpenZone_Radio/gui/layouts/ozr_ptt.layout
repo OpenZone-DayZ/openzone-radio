@@ -16,13 +16,19 @@
 // не бачив жоден гравець. Біле по темній напівпрозорій підкладці --
 // єдине, що читається і на світлому небі, і на снігу.
 //
+// ШИРИНА -- ПІД НАЙДОВШИЙ ПІДПИС, а це «ЗАБЛОКОВАНО» (близько 128 px кеглем 18).
+// До 2026-12-24 підпис мав 104 px, і на знімку стенда з нього лишалось
+// «ЗАБЛОКОВА», а з «БЕЗ ГОЛОСУ» -- «БЕЗ ГОЛОС»: рамка тексту ріже, а не тисне.
+// Картка ширша на ті самі 36 px; відступ від краю екрана тримає
+// OZR_PttHud.MARGIN_X, і міняти ширину треба разом із ним.
+//
 // Імена читає OZR_PttHud.c: PttCard (корінь), PttIcon, PttState.
 
 PanelWidgetClass PttCard {
  visible 0
  ignorepointer 1
  position 0 0
- size 176 62
+ size 212 62
  hexactpos 1
  vexactpos 1
  hexactsize 1
@@ -54,7 +60,7 @@ PanelWidgetClass PttCard {
    visible 1
    ignorepointer 1
    position 62 19
-   size 104 24
+   size 140 24
    hexactpos 1
    vexactpos 1
    hexactsize 1
